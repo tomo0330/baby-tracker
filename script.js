@@ -63,23 +63,9 @@ async function addRecord(text) {
 
 
     const record = {
-
         time: time,
         text: text
-
     };
-
-
-    recordsData.unshift(record);
-
-
-    localStorage.setItem(
-        "babyRecords",
-        JSON.stringify(recordsData)
-    );
-
-
-    displayRecords();
 
 
     try {
@@ -108,21 +94,17 @@ function displayRecords() {
     const records =
         document.getElementById("records");
 
-
     records.innerHTML = "";
-
 
     recordsData.forEach(function(record) {
 
         const div =
             document.createElement("div");
 
-
         div.textContent =
             record.time +
             "　" +
             record.text;
-
 
         records.appendChild(div);
 
@@ -130,8 +112,6 @@ function displayRecords() {
 
 }
 
-
-displayRecords();
 
 function loadRecordsRealtime() {
 
@@ -156,26 +136,17 @@ function loadRecordsRealtime() {
 
             displayRecords();
 
+            console.log(
+                "Firestoreリアルタイム更新"
+            );
+
         }
     );
 
 }
 
+
 loadRecordsRealtime();
-
-        console.log("Firestore読み込み成功");
-
-    } catch (error) {
-
-        console.error(
-            "Firestore読み込みエラー:",
-            error
-        );
-
-    }
-}
-
-loadRecords();
 
 
 // HTMLのonclickから呼べるようにする
