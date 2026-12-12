@@ -1,9 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
 import {
     getFirestore,
     collection,
     addDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
 
 const firebaseConfig = {
     apiKey: "AIzaSyAnI1td7RGrqVBKmGNXyFKc3o1sAu3zFpo",
@@ -14,13 +16,17 @@ const firebaseConfig = {
     appId: "1:793144132852:web:84e75f019dc435bf900aa1"
 };
 
+
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 
-let recordsData = JSON.parse(localStorage.getItem("babyRecords")) || [];
+let recordsData =
+    JSON.parse(localStorage.getItem("babyRecords")) || [];
+
 
 function addMilk() {
+
     const amount = prompt("ミルクは何ml？");
 
     if (amount === null || amount === "") {
@@ -30,15 +36,23 @@ function addMilk() {
     addRecord("🍼 ミルク " + amount + "ml");
 }
 
+
 function addPee() {
+
     addRecord("💧 おしっこ");
+
 }
+
 
 function addPoop() {
+
     addRecord("💩 うんち");
+
 }
 
+
 async function addRecord(text) {
+
     const now = new Date();
 
     const time =
@@ -46,45 +60,82 @@ async function addRecord(text) {
         ":" +
         String(now.getMinutes()).padStart(2, "0");
 
+
     const record = {
+
         time: time,
         text: text
+
     };
 
+
     recordsData.unshift(record);
+
 
     localStorage.setItem(
         "babyRecords",
         JSON.stringify(recordsData)
     );
 
+
     displayRecords();
 
+
     try {
-        await addDoc(collection(db, "records"), record);
+
+        await addDoc(
+            collection(db, "records"),
+            record
+        );
+
         console.log("Firestore保存成功");
+
     } catch (error) {
-        console.error("Firestore保存エラー:", error);
+
+        console.error(
+            "Firestore保存エラー:",
+            error
+        );
+
     }
+
 }
 
+
 function displayRecords() {
-    const records = document.getElementById("records");
+
+    const records =
+        document.getElementById("records");
+
 
     records.innerHTML = "";
 
+
     recordsData.forEach(function(record) {
-        const div = document.createElement("div");
+
+        const div =
+            document.createElement("div");
+
 
         div.textContent =
-            record.time + "　" + record.text;
+            record.time +
+            "　" +
+            record.text;
+
 
         records.appendChild(div);
+
     });
+
 }
+
 
 displayRecords();
 
+
+// HTMLのonclickから呼べるようにする
 window.addMilk = addMilk;
 window.addPee = addPee;
 window.addPoop = addPoop;
+
+console.log("script.js 読み込みOK");
