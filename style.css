@@ -361,37 +361,41 @@ main {
    週間記録表：縦並び修正
 ========================= */
 
-.weekly-cell,
-.weekly-records,
-.hour-records {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6pt}
+th,td{
+  border:1px solid #888;
+  padding:0;
+  text-align:center;
+  vertical-align:middle;
+  height:4.35mm;
+  line-height:1;
+  overflow:hidden;
 }
-
-.weekly-cell span,
-.weekly-records span,
-.hour-records span {
-  display: block;
-  white-space: nowrap;
-  line-height: 1.4;
+thead th{background:#e8eddf;height:6mm;font-size:6.5pt}
+.time{width:11mm;background:#f2f2f2;font-size:6pt;font-weight:normal}
+.subhead{height:5mm;font-size:5.5pt}
+.feeding-cell,.diaper-cell{
+  width:auto;
+  white-space:nowrap;
+  height:4.35mm;
+  overflow:hidden;
 }
-
-/* 印刷時も縦並び */
-@media print {
-  .weekly-cell,
-  .weekly-records,
-  .hour-records {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-  }
-
-  .weekly-cell span,
-  .weekly-records span,
-  .hour-records span {
-    display: block !important;
-    white-space: nowrap !important;
-  }
+.diaper-cell{font-size:5.2pt;line-height:1.1}
+.event{
+  display:block;
+  font-size:4pt;
+  line-height:1;
+  margin:0;
+  padding:0;
+  font-weight:bold;
+  white-space:nowrap;
 }
+.totals{
+  height:14mm;
+  text-align:left;
+  padding:1mm;
+  font-size:5.7pt;
+  line-height:1.5;
+  background:#fafafa;
+}
+.footnote{font-size:5.5pt;margin-top:1.5mm;color:#555}
