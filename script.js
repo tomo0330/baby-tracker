@@ -72,6 +72,8 @@ function addPoop() {
 
 async function addRecord(text, time) {
 
+    console.log("受け取った時間:", time);
+
     const record = {
         time: time,
         text: text,
