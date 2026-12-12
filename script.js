@@ -4,7 +4,7 @@ import {
     getFirestore,
     collection,
     addDoc,
-    getDocs
+    onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 
@@ -133,33 +133,35 @@ function displayRecords() {
 
 displayRecords();
 
-async function loadRecords() {
+function loadRecordsRealtime() {
 
-    try {
+    onSnapshot(
+        collection(db, "records"),
+        function(snapshot) {
 
-        const snapshot =
-            await getDocs(collection(db, "records"));
+            recordsData = [];
 
-        recordsData = [];
+            snapshot.forEach(function(doc) {
 
-        console.log("Firestore件数:", snapshot.size);
-        
-        snapshot.forEach(function(doc) {
-        
-            console.log("読み込み:", doc.data());
-        
-            recordsData.push(doc.data());
-        
-        });
+                recordsData.push(doc.data());
 
-        recordsData.reverse();
+            });
 
-        localStorage.setItem(
-            "babyRecords",
-            JSON.stringify(recordsData)
-        );
+            recordsData.reverse();
 
-        displayRecords();
+            localStorage.setItem(
+                "babyRecords",
+                JSON.stringify(recordsData)
+            );
+
+            displayRecords();
+
+        }
+    );
+
+}
+
+loadRecordsRealtime();
 
         console.log("Firestore読み込み成功");
 
