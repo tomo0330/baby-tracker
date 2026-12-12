@@ -84,4 +84,7 @@ function displayRecords() {
 }
 
 displayRecords();
-console.log("script.js 読み込みOK");
+
+window.addMilk = addMilk;
+window.addPee = addPee;
+window.addPoop = addPoop;
