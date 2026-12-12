@@ -26,7 +26,6 @@ function addRecord(text) {
 
     const records = document.getElementById("records");
 
-    // 「まだ記録がありません」を消す
     const emptyMessage = records.querySelector("p");
 
     if (emptyMessage) {
