@@ -975,10 +975,10 @@ thead th{
 }
 
 .event{
-  display:block;
-  font-size:5.7pt;
-  line-height:1.25;
-  margin:0;
+  display:inline;
+  font-size:5.2pt;
+  line-height:1;
+  margin:0 1px;
   font-weight:bold;
   white-space:nowrap;
 }
