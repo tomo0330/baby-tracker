@@ -229,11 +229,15 @@ function renderSummary() {
       <small>${milk.length}回</small>
     </div>
 
-    <div class="summary-item">
-      <span>💧 排泄</span>
-      <strong>${diaper+legacyPee+legacyPoop}回</strong>
-      <small>尿・便の記録</small>
-    </div>
+<div class="summary-item">
+  <span>💧 尿</span>
+  <strong>${diaper.filter(r => r.urine === "＋" || r.urine === "+").length + legacyPee}回</strong>
+</div>
+
+<div class="summary-item">
+  <span>💩 便</span>
+  <strong>${diaper.filter(r => r.stool === "＋" || r.stool === "+").length + legacyPoop}回</strong>
+</div>
 
     <div class="summary-item">
       <span>🤱 授乳</span>
