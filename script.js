@@ -107,6 +107,15 @@ async function deleteRecord(id) {
     }
 }
 
+let currentFilter = "all";
+
+function filterRecords(type) {
+
+    currentFilter = type;
+
+    displayRecords();
+}
+
 function displayRecords() {
 
     const records =
