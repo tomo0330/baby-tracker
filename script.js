@@ -135,25 +135,40 @@ displayRecords();
 
 async function loadRecords() {
 
-    const snapshot =
-        await getDocs(collection(db, "records"));
+    try {
 
-    recordsData = [];
+        const snapshot =
+            await getDocs(collection(db, "records"));
 
-    snapshot.forEach(function(doc) {
+        recordsData = [];
 
-        recordsData.push(doc.data());
+        snapshot.forEach(function(doc) {
 
-    });
+            console.log("読み込み:", doc.data());
 
-    recordsData.reverse();
+            recordsData.push(doc.data());
 
-    localStorage.setItem(
-        "babyRecords",
-        JSON.stringify(recordsData)
-    );
+        });
 
-    displayRecords();
+        recordsData.reverse();
+
+        localStorage.setItem(
+            "babyRecords",
+            JSON.stringify(recordsData)
+        );
+
+        displayRecords();
+
+        console.log("Firestore読み込み成功");
+
+    } catch (error) {
+
+        console.error(
+            "Firestore読み込みエラー:",
+            error
+        );
+
+    }
 }
 
 loadRecords();
