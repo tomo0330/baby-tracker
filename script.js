@@ -103,24 +103,29 @@ function displayRecords() {
 
     records.innerHTML = "";
 
+
     recordsData.forEach(function(record) {
 
         const div =
             document.createElement("div");
+
 
         div.textContent =
             record.time +
             "　" +
             record.text;
 
+
         const button =
             document.createElement("button");
 
         button.textContent = "削除";
 
+
         button.onclick = function() {
             deleteRecord(record.id);
         };
+
 
         div.appendChild(button);
 
