@@ -127,7 +127,9 @@ function loadRecordsRealtime() {
             });
 
 
-            recordsData.reverse();
+            recordsData.sort(function(a, b) {
+                return b.timestamp - a.timestamp;
+            });
 
 
             localStorage.setItem(
