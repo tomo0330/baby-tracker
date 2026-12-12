@@ -1,3 +1,21 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import {
+    getFirestore
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyAnI1td7RGrqVBKmGNXyFKc3o1sAu3zFpo",
+    authDomain: "sasara-baby-tracker.firebaseapp.com",
+    projectId: "sasara-baby-tracker",
+    storageBucket: "sasara-baby-tracker.firebasestorage.app",
+    messagingSenderId: "793144132852",
+    appId: "1:793144132852:web:84e75f019dc435bf900aa1"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+
 let recordsData = JSON.parse(localStorage.getItem("babyRecords")) || [];
 
 function addMilk() {
