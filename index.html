@@ -5,26 +5,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ささら記録</title>
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=6">
 </head>
-
 <body>
 
     <h1>👶 ささら記録</h1>
 
-    <h2>今日の記録</h2>
+    <h2>📅 記録カレンダー</h2>
 
-    <button onclick="addMilk()">🍼 ミルク</button>
-    <button onclick="addPee()">💧 おしっこ</button>
-    <button onclick="addPoop()">💩 うんち</button>
+    <div class="calendar">
 
-    <h2>📅 日付を選択</h2>
+        <div class="calendar-header">
+            <button onclick="changeMonth(-1)">◀</button>
+            <h3 id="calendar-month"></h3>
+            <button onclick="changeMonth(1)">▶</button>
+        </div>
 
-    <div class="date-selector">
-        <button onclick="changeViewDay(-1)">◀ 前日</button>
-        <input type="date" id="view-date" onchange="changeViewDate()">
-        <button onclick="changeViewDay(1)">翌日 ▶</button>
-        <button onclick="showToday()">今日</button>
+        <div class="calendar-weekdays">
+            <div>日</div>
+            <div>月</div>
+            <div>火</div>
+            <div>水</div>
+            <div>木</div>
+            <div>金</div>
+            <div>土</div>
+        </div>
+
+        <div id="calendar-days" class="calendar-days"></div>
+
+        <div class="calendar-legend">
+            <span>🟠 ミルク</span>
+            <span>🔵 おしっこ</span>
+            <span>🔴 うんち</span>
+        </div>
+
+        <div class="calendar-footer">
+            <button onclick="showToday()">今日に戻る</button>
+            <input type="date" id="view-date" onchange="changeViewDate()">
+        </div>
+
     </div>
 
     <h2 id="summary-title">今日の集計</h2>
@@ -36,9 +55,17 @@
         <p>💩 うんち：0 回</p>
     </div>
 
-    <h2>記録一覧</h2>
+    <h2>今日の記録</h2>
 
-    <div>
+    <div class="record-buttons">
+        <button onclick="addMilk()">🍼 ミルク</button>
+        <button onclick="addPee()">💧 おしっこ</button>
+        <button onclick="addPoop()">💩 うんち</button>
+    </div>
+
+    <h2 id="records-title">記録一覧</h2>
+
+    <div class="filter-buttons">
         <button onclick="filterRecords('all')">全部</button>
         <button onclick="filterRecords('milk')">🍼 ミルク</button>
         <button onclick="filterRecords('pee')">💧 おしっこ</button>
@@ -46,10 +73,10 @@
     </div>
 
     <div id="records">
-        <p id="empty-message">まだ記録がありません。</p>
+        <p>まだ記録がありません。</p>
     </div>
 
-    <!-- ミルク入力画面 -->
+    <!-- ミルク入力 -->
 
     <div id="milk-modal" class="modal">
         <div class="modal-content">
@@ -57,14 +84,7 @@
             <h2>🍼 ミルク</h2>
 
             <p>ミルク量</p>
-
-            <input
-                type="number"
-                id="milk-amount"
-                min="1"
-                step="10"
-            >
-            ml
+            <input type="number" id="milk-amount" min="1" step="10"> ml
 
             <p>記録日</p>
             <input type="date" id="milk-date">
@@ -74,24 +94,17 @@
 
             <br><br>
 
-            <button onclick="setMilkCurrentTime()">
-                現在時刻
-            </button>
+            <button onclick="setMilkCurrentTime()">現在時刻</button>
 
             <div>
-                <button onclick="cancelMilkInput()">
-                    キャンセル
-                </button>
-
-                <button onclick="confirmMilkInput()">
-                    記録
-                </button>
+                <button onclick="cancelMilkInput()">キャンセル</button>
+                <button onclick="confirmMilkInput()">記録</button>
             </div>
 
         </div>
     </div>
 
-    <!-- おしっこ・うんち入力画面 -->
+    <!-- おしっこ・うんち入力 -->
 
     <div id="time-modal" class="modal">
         <div class="modal-content">
@@ -106,24 +119,17 @@
 
             <br><br>
 
-            <button onclick="setCurrentTime()">
-                現在時刻
-            </button>
+            <button onclick="setCurrentTime()">現在時刻</button>
 
             <div>
-                <button onclick="cancelTimeInput()">
-                    キャンセル
-                </button>
-
-                <button onclick="confirmTimeInput()">
-                    記録
-                </button>
+                <button onclick="cancelTimeInput()">キャンセル</button>
+                <button onclick="confirmTimeInput()">記録</button>
             </div>
 
         </div>
     </div>
 
-    <script type="module" src="script.js?v=5"></script>
+    <script type="module" src="script.js?v=6"></script>
 
 </body>
 </html>
