@@ -1,8 +1,19 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
 import {
-  getFirestore, collection, addDoc, updateDoc,
-  deleteDoc, doc, onSnapshot
+  getFirestore,
+  collection,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+// =====================================
+// Firebase
+// =====================================
 
 const firebaseConfig = {
   apiKey: "AIzaSyAnI1td7RGrqVBKmGNXyFKc3o1sAu3zFpo",
@@ -17,44 +28,60 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const recordsRef = collection(db, "records");
 
+// =====================================
+// 状態
+// =====================================
+
 let recordsData = [];
-let pendingText = "";
 let currentFilter = "all";
-let calendarMonth = new Date();
 let viewDate = getTodayKey();
+let calendarMonth = new Date();
 let editingRecordId = null;
 
-// 日付
-function dateKey(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+// =====================================
+// 日付・時間
+// =====================================
 
 function getTodayKey() {
   return dateKey(new Date());
 }
 
-function getCurrentTime() {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+function dateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+
+  return `${y}-${m}-${d}`;
 }
 
-function formatDate(dateString) {
-  const [y, m, d] = dateString.split("-").map(Number);
-  return `${y}年${m}月${d}日`;
+function getCurrentTime() {
+  const now = new Date();
+
+  return (
+    String(now.getHours()).padStart(2, "0") +
+    ":" +
+    String(now.getMinutes()).padStart(2, "0")
+  );
 }
 
 function getRecordDate(record) {
   if (record.date) return record.date;
-  if (record.timestamp) return dateKey(new Date(record.timestamp));
+
+  if (record.timestamp) {
+    return dateKey(new Date(record.timestamp));
+  }
+
   return getTodayKey();
 }
 
 function getRecordTimestamp(record) {
-  if (typeof record.timestamp === "number") return record.timestamp;
-  return new Date(`${getRecordDate(record)}T${record.time || "00:00"}:00`).getTime();
+  if (typeof record.timestamp === "number") {
+    return record.timestamp;
+  }
+
+  return new Date(
+    `${getRecordDate(record)}T${record.time || "00:00"}:00`
+  ).getTime();
 }
 
 function getRecordsForDate(date) {
@@ -63,40 +90,73 @@ function getRecordsForDate(date) {
     .sort((a, b) => getRecordTimestamp(a) - getRecordTimestamp(b));
 }
 
-// 記録の種類
+function formatDate(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${y}年${m}月${d}日`;
+}
+
+// =====================================
+// 記録種類の判定
+// 古い記録にも対応
+// =====================================
+
 function getRecordType(record) {
+  if (record.kind) return record.kind;
+
   const text = record.text || "";
+
   if (text.includes("ミルク")) return "milk";
-  if (text.includes("おしっこ")) return "pee";
-  if (text.includes("うんち")) return "poop";
+  if (text.includes("おしっこ") || text.includes("うんち")) {
+    return "legacy-diaper";
+  }
+  if (text.includes("授乳")) return "nursing";
+  if (text.includes("搾乳")) return "pumping";
+
   return "other";
 }
 
-function getMilkAmount(text) {
-  const match = (text || "").match(/(\d+(?:\.\d+)?)\s*ml/i);
+function getMilkAmount(recordOrText) {
+  const text =
+    typeof recordOrText === "string"
+      ? recordOrText
+      : recordOrText.text || "";
+
+  if (
+    typeof recordOrText === "object" &&
+    recordOrText.amount !== undefined
+  ) {
+    return String(recordOrText.amount);
+  }
+
+  const match = text.match(/(\d+(?:\.\d+)?)\s*ml/i);
+
   return match ? match[1] : "";
 }
 
-function getLastMilkAmount() {
-  const milkRecords = recordsData
-    .filter(r => getRecordType(r) === "milk")
-    .sort((a, b) => getRecordTimestamp(b) - getRecordTimestamp(a));
+function getUrine(record) {
+  if (record.urine) return record.urine;
 
-  for (const record of milkRecords) {
-    const amount = getMilkAmount(record.text);
-    if (amount !== "") return amount;
-  }
+  const text = record.text || "";
+
+  if (text.includes("おしっこ")) return "＋";
+
   return "";
 }
 
-function formatRecordText(text) {
-  if (text.includes("ミルク") && !text.includes("🍼")) return `🍼 ${text}`;
-  if (text.includes("おしっこ") && !text.includes("💧")) return `💧 ${text}`;
-  if (text.includes("うんち") && !text.includes("💩")) return `💩 ${text}`;
-  return text;
+function getStool(record) {
+  if (record.stool) return record.stool;
+
+  const text = record.text || "";
+
+  if (text.includes("うんち")) return "＋";
+
+  return "";
 }
 
+// =====================================
 // 画面更新
+// =====================================
+
 function updateScreen() {
   renderCalendar();
   updateDailySummary();
@@ -104,15 +164,15 @@ function updateScreen() {
   renderRecords();
 }
 
+// =====================================
 // カレンダー
+// =====================================
+
 function renderCalendar() {
   const title = document.getElementById("calendar-title");
   const container = document.getElementById("calendar-days");
 
-  if (!title || !container) {
-    console.error("カレンダーのHTML要素が見つかりません。");
-    return;
-  }
+  if (!title || !container) return;
 
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
@@ -130,14 +190,20 @@ function renderCalendar() {
   }
 
   for (let day = 1; day <= lastDate; day++) {
-    const date = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const date =
+      `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
     const button = document.createElement("button");
     button.className = "calendar-day";
     button.textContent = day;
 
-    if (date === getTodayKey()) button.classList.add("today");
-    if (date === viewDate) button.classList.add("selected");
+    if (date === getTodayKey()) {
+      button.classList.add("today");
+    }
+
+    if (date === viewDate) {
+      button.classList.add("selected");
+    }
 
     const dayRecords = getRecordsForDate(date);
 
@@ -148,17 +214,30 @@ function renderCalendar() {
       if (dayRecords.some(r => getRecordType(r) === "milk")) {
         markers.appendChild(makeDot("milk-dot"));
       }
-      if (dayRecords.some(r => getRecordType(r) === "pee")) {
+
+      if (
+        dayRecords.some(r =>
+          ["legacy-diaper", "diaper"].includes(getRecordType(r))
+        )
+      ) {
         markers.appendChild(makeDot("pee-dot"));
       }
-      if (dayRecords.some(r => getRecordType(r) === "poop")) {
+
+      if (
+        dayRecords.some(r =>
+          ["nursing", "pumping"].includes(getRecordType(r))
+        )
+      ) {
         markers.appendChild(makeDot("poop-dot"));
       }
 
       button.appendChild(markers);
     }
 
-    button.addEventListener("click", () => selectDate(date));
+    button.addEventListener("click", () => {
+      selectDate(date);
+    });
+
     container.appendChild(button);
   }
 }
@@ -175,54 +254,77 @@ function changeMonth(amount) {
     calendarMonth.getMonth() + amount,
     1
   );
+
   renderCalendar();
 }
 
 function selectDate(date) {
   viewDate = date;
+
   document.getElementById("view-date").value = date;
+
   updateScreen();
 }
 
 function showToday() {
   viewDate = getTodayKey();
+
   calendarMonth = new Date();
   calendarMonth.setDate(1);
+
   document.getElementById("view-date").value = viewDate;
+
   updateScreen();
 }
 
 function changeViewDate() {
   const selected = document.getElementById("view-date").value;
+
   if (!selected) return;
 
   viewDate = selected;
+
   const [year, month] = selected.split("-").map(Number);
+
   calendarMonth = new Date(year, month - 1, 1);
+
   updateScreen();
 }
 
+// =====================================
 // 日別集計
+// =====================================
+
 function updateDailySummary() {
   const dayRecords = getRecordsForDate(viewDate);
 
   let milkTotal = 0;
   let milkCount = 0;
-  let peeCount = 0;
-  let poopCount = 0;
+  let urineCount = 0;
+  let stoolCount = 0;
+  let nursingCount = 0;
+  let pumpingCount = 0;
 
   dayRecords.forEach(record => {
     const type = getRecordType(record);
 
     if (type === "milk") {
       milkCount++;
-      const amount = getMilkAmount(record.text);
-      if (amount !== "") milkTotal += Number(amount);
-    } else if (type === "pee") {
-      peeCount++;
-    } else if (type === "poop") {
-      poopCount++;
+      milkTotal += Number(getMilkAmount(record)) || 0;
     }
+
+    if (type === "diaper") {
+      if (record.urine === "＋") urineCount++;
+      if (record.stool === "＋") stoolCount++;
+    }
+
+    if (type === "legacy-diaper") {
+      if (getUrine(record) === "＋") urineCount++;
+      if (getStool(record) === "＋") stoolCount++;
+    }
+
+    if (type === "nursing") nursingCount++;
+    if (type === "pumping") pumpingCount++;
   });
 
   document.getElementById("summary-title").textContent =
@@ -236,21 +338,36 @@ function updateDailySummary() {
       <strong>${milkTotal} ml</strong>
       <small>${milkCount}回</small>
     </div>
+
     <div class="summary-item">
-      <span>💧 おしっこ</span>
-      <strong>${peeCount}回</strong>
+      <span>💧 尿</span>
+      <strong>${urineCount}回</strong>
     </div>
+
     <div class="summary-item">
-      <span>💩 うんち</span>
-      <strong>${poopCount}回</strong>
+      <span>💩 便</span>
+      <strong>${stoolCount}回</strong>
+    </div>
+
+    <div class="summary-item">
+      <span>🤱 授乳</span>
+      <strong>${nursingCount}回</strong>
+    </div>
+
+    <div class="summary-item">
+      <span>🥛 搾乳</span>
+      <strong>${pumpingCount}回</strong>
     </div>
   `;
 }
 
-// 前回のミルクと経過時間
+// =====================================
+// 前回のミルク
+// =====================================
+
 function updateLastMilk() {
   const milkRecords = recordsData
-    .filter(r => getRecordType(r) === "milk")
+    .filter(record => getRecordType(record) === "milk")
     .sort((a, b) => getRecordTimestamp(a) - getRecordTimestamp(b));
 
   const lastMilk = milkRecords[milkRecords.length - 1];
@@ -269,40 +386,56 @@ function updateLastMilk() {
   timeElement.textContent =
     `${formatDate(getRecordDate(lastMilk))} ${lastMilk.time || "00:00"}`;
 
-  const elapsed = Math.max(0, Date.now() - getRecordTimestamp(lastMilk));
+  const elapsed = Math.max(
+    0,
+    Date.now() - getRecordTimestamp(lastMilk)
+  );
+
   const totalMinutes = Math.floor(elapsed / 60000);
 
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);
   const minutes = totalMinutes % 60;
 
-  elapsedElement.textContent = days > 0
-    ? `${days}日 ${hours}時間 ${minutes}分`
-    : `${hours}時間 ${minutes}分`;
+  elapsedElement.textContent =
+    days > 0
+      ? `${days}日 ${hours}時間 ${minutes}分`
+      : `${hours}時間 ${minutes}分`;
 }
 
+// =====================================
 // 記録一覧
+// =====================================
+
 function renderRecords() {
   const container = document.getElementById("records");
+  const title = document.getElementById("records-title");
+
+  if (!container || !title) return;
+
   container.innerHTML = "";
 
-  document.getElementById("records-title").textContent =
-    `${formatDate(viewDate)}の記録一覧`;
+  title.textContent = `${formatDate(viewDate)}の記録一覧`;
 
   let list = getRecordsForDate(viewDate);
 
-  if (currentFilter === "milk") {
-    list = list.filter(r => getRecordType(r) === "milk");
-  } else if (currentFilter === "pee") {
-    list = list.filter(r => getRecordType(r) === "pee");
-  } else if (currentFilter === "poop") {
-    list = list.filter(r => getRecordType(r) === "poop");
+  if (currentFilter !== "all") {
+    list = list.filter(record => {
+      const type = getRecordType(record);
+
+      if (currentFilter === "diaper") {
+        return type === "diaper" || type === "legacy-diaper";
+      }
+
+      return type === currentFilter;
+    });
   }
 
   list.reverse();
 
   if (list.length === 0) {
-    container.innerHTML = `<p class="empty-message">この日の記録はありません</p>`;
+    container.innerHTML =
+      `<p class="empty-message">この日の記録はありません</p>`;
     return;
   }
 
@@ -317,7 +450,7 @@ function renderRecords() {
     time.textContent = record.time || "--:--";
 
     const description = document.createElement("span");
-    description.textContent = formatRecordText(record.text || "");
+    description.textContent = getDisplayText(record);
 
     info.append(time, description);
 
@@ -335,9 +468,37 @@ function renderRecords() {
     deleteButton.addEventListener("click", () => deleteRecord(record.id));
 
     actions.append(editButton, deleteButton);
+
     item.append(info, actions);
+
     container.appendChild(item);
   });
+}
+
+function getDisplayText(record) {
+  const type = getRecordType(record);
+
+  if (type === "milk") {
+    return `🍼 ミルク ${getMilkAmount(record)}ml`;
+  }
+
+  if (type === "diaper") {
+    return `排泄　尿${record.urine}　便${record.stool}`;
+  }
+
+  if (type === "legacy-diaper") {
+    const parts = [];
+
+    if (record.text.includes("おしっこ")) parts.push("尿＋");
+    if (record.text.includes("うんち")) parts.push("便＋");
+
+    return parts.join("　") || record.text;
+  }
+
+  if (type === "nursing") return "🤱 授乳";
+  if (type === "pumping") return "🥛 搾乳";
+
+  return record.text || "記録";
 }
 
 function setFilter(filter) {
@@ -345,64 +506,145 @@ function setFilter(filter) {
   renderRecords();
 }
 
-// モーダル
+// =====================================
+// モーダル共通
+// =====================================
+
 function openModal(id) {
-  document.getElementById(id).style.display = "flex";
+  const modal = document.getElementById(id);
+  if (modal) modal.style.display = "flex";
 }
 
 function closeModal(id) {
   const modal = document.getElementById(id);
   if (modal) modal.style.display = "none";
-  if (id === "edit-modal") editingRecordId = null;
+
+  if (id === "edit-modal") {
+    editingRecordId = null;
+  }
 }
 
-// 新規記録
+// =====================================
+// ミルク記録
+// =====================================
+
+function getLastMilkAmount() {
+  const milkRecords = recordsData
+    .filter(record => getRecordType(record) === "milk")
+    .sort((a, b) => getRecordTimestamp(b) - getRecordTimestamp(a));
+
+  for (const record of milkRecords) {
+    const amount = getMilkAmount(record);
+    if (amount !== "") return amount;
+  }
+
+  return "";
+}
+
 function addMilk() {
   document.getElementById("milk-date").value = viewDate;
   document.getElementById("milk-time").value = getCurrentTime();
   document.getElementById("milk-amount").value = getLastMilkAmount();
+
   openModal("milk-modal");
 }
 
-function addPee() {
-  openTimeModal("おしっこ");
-}
-
-function addPoop() {
-  openTimeModal("うんち");
-}
-
-function openTimeModal(type) {
-  pendingText = type === "おしっこ"
-    ? "💧 おしっこ"
-    : "💩 うんち";
-
-  document.getElementById("time-modal-title").textContent =
-    type === "おしっこ"
-      ? "💧 おしっこを記録"
-      : "💩 うんちを記録";
-
-  document.getElementById("time-date").value = viewDate;
-  document.getElementById("time-value").value = getCurrentTime();
-
-  openModal("time-modal");
-}
-
-async function confirmMilk() {
+async function saveMilk() {
   const amount = document.getElementById("milk-amount").value;
   const date = document.getElementById("milk-date").value;
   const time = document.getElementById("milk-time").value;
 
-  if (amount === "" || Number(amount) < 0 || !date || !time) {
+  if (
+    amount === "" ||
+    Number(amount) < 0 ||
+    !date ||
+    !time
+  ) {
     alert("ミルク量・日付・時間を入力してください");
     return;
   }
 
-  await addRecord(`🍼 ミルク ${amount}ml`, date, time);
+  await saveNewRecord({
+    kind: "milk",
+    amount: Number(amount),
+    date,
+    time,
+    text: `🍼 ミルク ${amount}ml`
+  });
+
   closeModal("milk-modal");
 }
 
-async function confirmTimeRecord() {
+// =====================================
+// 排泄記録
+// =====================================
+
+function addDiaper() {
+  document.getElementById("urine-status").value = "＋";
+  document.getElementById("stool-status").value = "－";
+
+  document.getElementById("diaper-date").value = viewDate;
+  document.getElementById("diaper-time").value = getCurrentTime();
+
+  openModal("diaper-modal");
+}
+
+async function saveDiaper() {
+  const urine = document.getElementById("urine-status").value;
+  const stool = document.getElementById("stool-status").value;
+  const date = document.getElementById("diaper-date").value;
+  const time = document.getElementById("diaper-time").value;
+
+  if (
+    !date ||
+    !time ||
+    !["＋", "－"].includes(urine) ||
+    !["＋", "－"].includes(stool)
+  ) {
+    alert("尿・便・日付・時間を確認してください");
+    return;
+  }
+
+  await saveNewRecord({
+    kind: "diaper",
+    urine,
+    stool,
+    date,
+    time,
+    text: `排泄 尿${urine} 便${stool}`
+  });
+
+  closeModal("diaper-modal");
+}
+
+// =====================================
+// 授乳・搾乳
+// =====================================
+
+function addNursing() {
+  openTimeModal("nursing");
+}
+
+function addPumping() {
+  openTimeModal("pumping");
+}
+
+function openTimeModal(type) {
+  document.getElementById("time-modal-title").textContent =
+    type === "nursing" ? "🤱 授乳を記録" : "🥛 搾乳を記録";
+
+  document.getElementById("time-date").value = viewDate;
+  document.getElementById("time-value").value = getCurrentTime();
+
+  document.getElementById("time-modal").dataset.kind = type;
+
+  openModal("time-modal");
+}
+
+async function saveTimeRecord() {
+  const modal = document.getElementById("time-modal");
+  const type = modal.dataset.kind;
+
   const date = document.getElementById("time-date").value;
   const time = document.getElementById("time-value").value;
 
@@ -411,35 +653,52 @@ async function confirmTimeRecord() {
     return;
   }
 
-  await addRecord(pendingText, date, time);
+  const text =
+    type === "nursing"
+      ? "🤱 授乳"
+      : "🥛 搾乳";
+
+  await saveNewRecord({
+    kind: type,
+    date,
+    time,
+    text
+  });
+
   closeModal("time-modal");
 }
 
-async function addRecord(text, date, time) {
+// =====================================
+// Firestore保存
+// =====================================
+
+async function saveNewRecord(data) {
   try {
-    const timestamp = new Date(`${date}T${time}:00`).getTime();
+    const timestamp = new Date(
+      `${data.date}T${data.time}:00`
+    ).getTime();
 
     await addDoc(recordsRef, {
-      date,
-      time,
-      text,
+      ...data,
       timestamp,
       createdAt: Date.now()
     });
+
   } catch (error) {
     console.error("保存エラー:", error);
     alert("記録を保存できませんでした。通信状態を確認してください。");
   }
 }
 
-// --------------------------------
-// 記録編集機能
-// --------------------------------
+// =====================================
+// 編集機能
+// =====================================
 
 function ensureEditModal() {
   if (document.getElementById("edit-modal")) return;
 
   const modal = document.createElement("div");
+
   modal.id = "edit-modal";
   modal.className = "modal";
 
@@ -449,14 +708,29 @@ function ensureEditModal() {
 
       <label for="edit-type">記録の種類</label>
       <select id="edit-type">
-        <option value="milk">🍼 ミルク</option>
-        <option value="pee">💧 おしっこ</option>
-        <option value="poop">💩 うんち</option>
+        <option value="milk">ミルク</option>
+        <option value="diaper">排泄</option>
+        <option value="nursing">授乳</option>
+        <option value="pumping">搾乳</option>
       </select>
 
       <div id="edit-amount-wrap">
         <label for="edit-amount">ミルク量（ml）</label>
-        <input type="number" id="edit-amount" min="0" placeholder="例：120">
+        <input type="number" id="edit-amount" min="0">
+      </div>
+
+      <div id="edit-diaper-wrap">
+        <label for="edit-urine">尿</label>
+        <select id="edit-urine">
+          <option value="＋">＋ した</option>
+          <option value="－">－ していない</option>
+        </select>
+
+        <label for="edit-stool">便</label>
+        <select id="edit-stool">
+          <option value="＋">＋ した</option>
+          <option value="－">－ していない</option>
+        </select>
       </div>
 
       <label for="edit-date">日付</label>
@@ -466,23 +740,31 @@ function ensureEditModal() {
       <input type="time" id="edit-time">
 
       <div class="modal-buttons">
-        <button type="button" onclick="closeModal('edit-modal')">キャンセル</button>
-        <button type="button" class="save-button" onclick="saveEditedRecord()">変更を保存</button>
+        <button type="button" onclick="closeModal('edit-modal')">
+          キャンセル
+        </button>
+
+        <button type="button" class="save-button" onclick="saveEditedRecord()">
+          変更を保存
+        </button>
       </div>
     </div>
   `;
 
   document.body.appendChild(modal);
 
-  document.getElementById("edit-type").addEventListener("change", updateEditAmountVisibility);
+  document.getElementById("edit-type")
+    .addEventListener("change", updateEditVisibility);
 }
 
-function updateEditAmountVisibility() {
-  const wrap = document.getElementById("edit-amount-wrap");
-  wrap.style.display =
-    document.getElementById("edit-type").value === "milk"
-      ? "block"
-      : "none";
+function updateEditVisibility() {
+  const type = document.getElementById("edit-type").value;
+
+  document.getElementById("edit-amount-wrap").style.display =
+    type === "milk" ? "block" : "none";
+
+  document.getElementById("edit-diaper-wrap").style.display =
+    type === "diaper" ? "block" : "none";
 }
 
 function openEditModal(record) {
@@ -490,13 +772,26 @@ function openEditModal(record) {
 
   editingRecordId = record.id;
 
-  const type = getRecordType(record);
+  let type = getRecordType(record);
 
-  document.getElementById("edit-type").value =
-    type === "other" ? "milk" : type;
+  if (type === "legacy-diaper") {
+    type = "diaper";
+  }
+
+  if (!["milk", "diaper", "nursing", "pumping"].includes(type)) {
+    type = "milk";
+  }
+
+  document.getElementById("edit-type").value = type;
 
   document.getElementById("edit-amount").value =
-    getMilkAmount(record.text || "");
+    getMilkAmount(record);
+
+  document.getElementById("edit-urine").value =
+    getUrine(record) || "－";
+
+  document.getElementById("edit-stool").value =
+    getStool(record) || "－";
 
   document.getElementById("edit-date").value =
     getRecordDate(record);
@@ -504,7 +799,8 @@ function openEditModal(record) {
   document.getElementById("edit-time").value =
     record.time || "00:00";
 
-  updateEditAmountVisibility();
+  updateEditVisibility();
+
   openModal("edit-modal");
 }
 
@@ -514,95 +810,97 @@ async function saveEditedRecord() {
   const type = document.getElementById("edit-type").value;
   const date = document.getElementById("edit-date").value;
   const time = document.getElementById("edit-time").value;
-  const amount = document.getElementById("edit-amount").value;
 
-  if (!date || !time ||
-      (type === "milk" && (amount === "" || Number(amount) < 0))) {
-    alert(type === "milk"
-      ? "ミルク量・日付・時間を入力してください"
-      : "日付と時間を入力してください");
+  if (!date || !time) {
+    alert("日付と時間を入力してください");
     return;
   }
 
-  let text;
+  const data = {
+    kind: type,
+    date,
+    time,
+    timestamp: new Date(`${date}T${time}:00`).getTime()
+  };
 
   if (type === "milk") {
-    text = `🍼 ミルク ${amount}ml`;
-  } else if (type === "pee") {
-    text = "💧 おしっこ";
-  } else {
-    text = "💩 うんち";
+    const amount = document.getElementById("edit-amount").value;
+
+    if (amount === "" || Number(amount) < 0) {
+      alert("ミルク量を入力してください");
+      return;
+    }
+
+    data.amount = Number(amount);
+    data.text = `🍼 ミルク ${amount}ml`;
+  }
+
+  if (type === "diaper") {
+    data.urine = document.getElementById("edit-urine").value;
+    data.stool = document.getElementById("edit-stool").value;
+    data.text = `排泄 尿${data.urine} 便${data.stool}`;
+  }
+
+  if (type === "nursing") {
+    data.text = "🤱 授乳";
+  }
+
+  if (type === "pumping") {
+    data.text = "🥛 搾乳";
   }
 
   try {
-    const timestamp = new Date(`${date}T${time}:00`).getTime();
-
-    await updateDoc(doc(db, "records", editingRecordId), {
-      date,
-      time,
-      text,
-      timestamp
-    });
+    await updateDoc(
+      doc(db, "records", editingRecordId),
+      data
+    );
 
     closeModal("edit-modal");
 
   } catch (error) {
     console.error("編集エラー:", error);
-    alert("記録を変更できませんでした。通信状態を確認してください。");
+    alert("変更できませんでした。通信状態を確認してください。");
   }
 }
 
+// =====================================
 // 削除
+// =====================================
+
 async function deleteRecord(id) {
   if (!confirm("この記録を削除しますか？")) return;
 
   try {
     await deleteDoc(doc(db, "records", id));
+
   } catch (error) {
     console.error("削除エラー:", error);
     alert("削除できませんでした。");
   }
 }
 
-// --------------------------------
+// =====================================
 // 週間記録表
-// --------------------------------
+// =====================================
 
-function ensureWeeklyReportButton() {
-  if (document.getElementById("weekly-report-button")) return;
-
-  const calendarPanel =
-    document.getElementById("calendar-days")?.closest(".panel");
-
-  if (!calendarPanel) return;
-
-  const area = document.createElement("div");
-  area.className = "weekly-report-area";
-
-  area.innerHTML = `
-    <button type="button" id="weekly-report-button" class="weekly-report-button">
-      📄 この週の記録表を印刷・PDF保存
-    </button>
-    <p>選択中の日付を含む週（月曜日〜日曜日）をA4縦1ページにまとめます。</p>
-  `;
-
-  calendarPanel.appendChild(area);
-
-  document.getElementById("weekly-report-button")
-    .addEventListener("click", printWeeklyReport);
-}
-
-// 選択日を含む月曜〜日曜を取得
 function getWeekDates(baseDateString) {
-  const [year, month, day] = baseDateString.split("-").map(Number);
+  const [year, month, day] =
+    baseDateString.split("-").map(Number);
+
   const base = new Date(year, month - 1, day);
 
-  const mondayOffset = (base.getDay() + 6) % 7;
-  const monday = new Date(year, month - 1, day - mondayOffset);
+  const offset = (base.getDay() + 6) % 7;
+
+  const monday = new Date(
+    year,
+    month - 1,
+    day - offset
+  );
 
   return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(monday);
     date.setDate(monday.getDate() + index);
+
     return dateKey(date);
   });
 }
@@ -617,7 +915,37 @@ function escapeHtml(value) {
   })[char]);
 }
 
-// 週間表を印刷
+function getPrintRecordText(record) {
+  const type = getRecordType(record);
+
+  if (type === "milk") {
+    return `M${escapeHtml(getMilkAmount(record))}`;
+  }
+
+  if (type === "diaper") {
+    return `尿${record.urine} 便${record.stool}`;
+  }
+
+  if (type === "legacy-diaper") {
+    const parts = [];
+
+    if (record.text.includes("おしっこ")) {
+      parts.push("尿＋");
+    }
+
+    if (record.text.includes("うんち")) {
+      parts.push("便＋");
+    }
+
+    return parts.join(" ");
+  }
+
+  if (type === "nursing") return "授乳";
+  if (type === "pumping") return "搾乳";
+
+  return escapeHtml(record.text || "");
+}
+
 function printWeeklyReport() {
   const dates = getWeekDates(viewDate);
 
@@ -625,79 +953,104 @@ function printWeeklyReport() {
     .filter(record => dates.includes(getRecordDate(record)))
     .sort((a, b) => getRecordTimestamp(a) - getRecordTimestamp(b));
 
-  const rows = [];
+  const dayTotals = {};
 
   dates.forEach(date => {
     const dayRecords = weekRecords.filter(
       record => getRecordDate(record) === date
     );
 
-    const dateObj = new Date(`${date}T00:00:00`);
-    const weekday = ["日", "月", "火", "水", "木", "金", "土"][dateObj.getDay()];
+    dayTotals[date] = {
+      milk: 0,
+      urine: 0,
+      stool: 0
+    };
 
-    if (dayRecords.length === 0) {
-      rows.push(`
-        <tr>
-          <td class="date-cell">
-            ${date.slice(5).replace("-", "/")}（${weekday}）
-          </td>
-          <td colspan="3" class="empty-cell">記録なし</td>
-        </tr>
-      `);
-    } else {
-      dayRecords.forEach((record, index) => {
-        const type = getRecordType(record);
+    dayRecords.forEach(record => {
+      const type = getRecordType(record);
 
-        const label =
-          type === "milk" ? "🍼 ミルク" :
-          type === "pee" ? "💧 おしっこ" :
-          type === "poop" ? "💩 うんち" :
-          escapeHtml(record.text || "その他");
+      if (type === "milk") {
+        dayTotals[date].milk +=
+          Number(getMilkAmount(record)) || 0;
+      }
 
-        const amount = type === "milk"
-          ? `${escapeHtml(getMilkAmount(record.text) || "-")} ml`
-          : "—";
+      if (type === "diaper") {
+        if (record.urine === "＋") dayTotals[date].urine++;
+        if (record.stool === "＋") dayTotals[date].stool++;
+      }
 
-        const dateCell = index === 0
-          ? `<td class="date-cell" rowspan="${dayRecords.length}">
-               ${date.slice(5).replace("-", "/")}（${weekday}）
-               <br><small>${dayRecords.length}件</small>
-             </td>`
-          : "";
+      if (type === "legacy-diaper") {
+        if (getUrine(record) === "＋") {
+          dayTotals[date].urine++;
+        }
 
-        rows.push(`
-          <tr>
-            ${dateCell}
-            <td class="time-cell">${escapeHtml(record.time || "--:--")}</td>
-            <td>${label}</td>
-            <td class="amount-cell">${amount}</td>
-          </tr>
-        `);
-      });
-    }
+        if (getStool(record) === "＋") {
+          dayTotals[date].stool++;
+        }
+      }
+    });
   });
 
-  const milkTotal = weekRecords.reduce((sum, record) => {
-    if (getRecordType(record) !== "milk") return sum;
-    return sum + Number(getMilkAmount(record.text) || 0);
-  }, 0);
+  const weekdayNames = ["月", "火", "水", "木", "金", "土", "日"];
 
-  const milkCount =
-    weekRecords.filter(r => getRecordType(r) === "milk").length;
+  const headerCells = dates.map((date, index) => {
+    const day = Number(date.slice(8, 10));
 
-  const peeCount =
-    weekRecords.filter(r => getRecordType(r) === "pee").length;
+    return `
+      <th>
+        ${day}日
+        <span>${weekdayNames[index]}</span>
+      </th>
+    `;
+  }).join("");
 
-  const poopCount =
-    weekRecords.filter(r => getRecordType(r) === "poop").length;
+  const rows = [];
 
-  const start = dates[0];
-  const end = dates[6];
+  // 0時から23時まで
+  for (let hour = 0; hour < 24; hour++) {
+    const cells = dates.map(date => {
+      const hourRecords = weekRecords.filter(record => {
+        if (getRecordDate(record) !== date) return false;
+
+        const recordHour = Number(
+          (record.time || "00:00").split(":")[0]
+        );
+
+        return recordHour === hour;
+      });
+
+      const contents = hourRecords.map(record => {
+        return `<div class="entry">${getPrintRecordText(record)}</div>`;
+      }).join("");
+
+      return `<td>${contents}</td>`;
+    }).join("");
+
+    rows.push(`
+      <tr>
+        <th class="hour">${hour}</th>
+        ${cells}
+      </tr>
+    `);
+  }
+
+  // 1日の合計
+  const totalCells = dates.map(date => {
+    const total = dayTotals[date];
+
+    return `
+      <td class="total">
+        <b>M${total.milk}ml</b>
+        <span>尿 ${total.urine}回</span>
+        <span>便 ${total.stool}回</span>
+      </td>
+    `;
+  }).join("");
 
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    alert("印刷画面を開けませんでした。ブラウザのポップアップを許可してください。");
+    alert("印刷画面を開けませんでした。ポップアップを許可してください。");
     return;
   }
 
@@ -713,102 +1066,103 @@ function printWeeklyReport() {
 <style>
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 7mm;
 }
 
 * {
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
-  color: #222;
+  padding: 0;
   font-family: "Yu Gothic", "Meiryo", sans-serif;
-  font-size: 10pt;
+  color: #222;
+}
+
+body {
+  width: 100%;
 }
 
 h1 {
-  margin: 0 0 3mm;
   text-align: center;
-  font-size: 18pt;
+  font-size: 15px;
+  margin: 0 0 3px;
 }
 
 .period {
   text-align: center;
-  margin-bottom: 4mm;
-  font-size: 11pt;
-}
-
-.summary {
-  display: flex;
-  gap: 3mm;
-  margin-bottom: 4mm;
-}
-
-.summary div {
-  flex: 1;
-  border: 1px solid #777;
-  padding: 2.5mm 1mm;
-  text-align: center;
-}
-
-.summary strong {
-  display: block;
-  font-size: 12pt;
-  margin-top: 1mm;
+  font-size: 10px;
+  margin-bottom: 6px;
 }
 
 table {
   width: 100%;
-  border-collapse: collapse;
   table-layout: fixed;
+  border-collapse: collapse;
 }
 
 th, td {
-  border: 1px solid #555;
-  padding: 2mm 1.5mm;
+  border: 1px solid #777;
+  padding: 1px;
+  text-align: center;
   vertical-align: middle;
+}
+
+thead th {
+  height: 27px;
+  background: #e8ebdf;
+  font-size: 10px;
+}
+
+thead th span {
+  display: block;
+  font-size: 8px;
+}
+
+.hour {
+  width: 8%;
+  font-size: 8px;
+  background: #f2f2f2;
+}
+
+tbody td {
+  height: 7.5mm;
+  font-size: 7px;
   overflow-wrap: anywhere;
 }
 
-th {
-  background: #eee;
-  text-align: center;
-  font-weight: bold;
+.entry {
+  line-height: 1.35;
+  padding: 0;
+  font-weight: 500;
 }
 
-.date-cell {
-  width: 27%;
-  text-align: center;
-  font-weight: bold;
+tfoot td {
+  height: 13mm;
+  background: #f2f2ed;
+  font-size: 7px;
 }
 
-.time-cell {
-  width: 17%;
-  text-align: center;
+.total span {
+  display: block;
+  margin-top: 2px;
 }
 
-.amount-cell {
-  width: 19%;
-  text-align: center;
-}
-
-.empty-cell {
-  text-align: center;
-  color: #777;
-  height: 9mm;
+.total b {
+  display: block;
+  font-size: 8px;
 }
 
 .note {
-  margin-top: 4mm;
-  font-size: 8pt;
-  color: #555;
+  margin-top: 4px;
+  font-size: 7px;
 }
 
 @media print {
   body {
-    print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 </style>
@@ -819,38 +1173,36 @@ th {
 <h1>ささら記録　週間記録表</h1>
 
 <div class="period">
-  ${formatDate(start)} 〜 ${formatDate(end)}
-</div>
-
-<div class="summary">
-  <div>ミルク合計<strong>${milkTotal} ml</strong></div>
-  <div>ミルク<strong>${milkCount} 回</strong></div>
-  <div>おしっこ<strong>${peeCount} 回</strong></div>
-  <div>うんち<strong>${poopCount} 回</strong></div>
+  ${formatDate(dates[0])} 〜 ${formatDate(dates[6])}
 </div>
 
 <table>
 <thead>
 <tr>
-  <th class="date-cell">日付</th>
-  <th class="time-cell">時間</th>
-  <th>記録内容</th>
-  <th class="amount-cell">ミルク量</th>
+  <th class="hour">時</th>
+  ${headerCells}
 </tr>
 </thead>
 
 <tbody>
 ${rows.join("")}
 </tbody>
+
+<tfoot>
+<tr>
+  <th>合計</th>
+  ${totalCells}
+</tr>
+</tfoot>
 </table>
 
 <p class="note">
-※ 選択した日付を含む月曜日から日曜日までの記録です。
+※ Mはミルク量（ml）。尿・便の＋はあり、－はなし。
 </p>
 
 <script>
 window.onload = () => {
-  setTimeout(() => window.print(), 300);
+  setTimeout(() => window.print(), 400);
 };
 <\/script>
 
@@ -861,7 +1213,10 @@ window.onload = () => {
   printWindow.document.close();
 }
 
-// 追加機能用の見た目
+// =====================================
+// 追加機能の見た目
+// =====================================
+
 function addExtraStyles() {
   if (document.getElementById("extra-feature-styles")) return;
 
@@ -884,28 +1239,6 @@ function addExtraStyles() {
       cursor: pointer;
     }
 
-    .weekly-report-area {
-      margin-top: 16px;
-      text-align: center;
-    }
-
-    .weekly-report-button {
-      width: 100%;
-      padding: 12px 14px;
-      border: 0;
-      border-radius: 10px;
-      background: #486b91;
-      color: white;
-      font-size: 15px;
-      cursor: pointer;
-    }
-
-    .weekly-report-area p {
-      margin: 7px 0 0;
-      color: #666;
-      font-size: 12px;
-    }
-
     #edit-modal select,
     #edit-modal input {
       width: 100%;
@@ -921,20 +1254,30 @@ function addExtraStyles() {
   document.head.appendChild(style);
 }
 
+// =====================================
 // HTMLから呼び出す関数
+// =====================================
+
 window.addMilk = addMilk;
-window.addPee = addPee;
-window.addPoop = addPoop;
-window.confirmMilk = confirmMilk;
-window.confirmTimeRecord = confirmTimeRecord;
+window.addDiaper = addDiaper;
+window.addNursing = addNursing;
+window.addPumping = addPumping;
+
+window.saveMilk = saveMilk;
+window.saveDiaper = saveDiaper;
+window.saveTimeRecord = saveTimeRecord;
+window.saveEditedRecord = saveEditedRecord;
+
 window.closeModal = closeModal;
 window.changeMonth = changeMonth;
 window.showToday = showToday;
 window.changeViewDate = changeViewDate;
 window.setFilter = setFilter;
-window.saveEditedRecord = saveEditedRecord;
 
-// 初期表示
+// =====================================
+// 初期化
+// =====================================
+
 const viewDateInput = document.getElementById("view-date");
 
 if (viewDateInput) {
@@ -945,23 +1288,34 @@ calendarMonth = new Date();
 calendarMonth.setDate(1);
 
 addExtraStyles();
-ensureWeeklyReportButton();
 updateScreen();
 
-// Firestoreからリアルタイム取得
-onSnapshot(recordsRef, snapshot => {
-  recordsData = snapshot.docs.map(document => ({
-    id: document.id,
-    ...document.data()
-  }));
+// 週間表ボタン
+const weeklyButton = document.getElementById("weekly-report-button");
 
-  updateScreen();
-  ensureWeeklyReportButton();
+if (weeklyButton) {
+  weeklyButton.addEventListener("click", printWeeklyReport);
+}
 
-}, error => {
-  console.error("読み込みエラー:", error);
-  alert("記録を読み込めませんでした。");
-});
+// =====================================
+// Firestoreリアルタイム読み込み
+// =====================================
 
-// 経過時間を1分ごとに更新
+onSnapshot(
+  recordsRef,
+  snapshot => {
+    recordsData = snapshot.docs.map(document => ({
+      id: document.id,
+      ...document.data()
+    }));
+
+    updateScreen();
+  },
+  error => {
+    console.error("読み込みエラー:", error);
+    alert("記録を読み込めませんでした。通信状態を確認してください。");
+  }
+);
+
+// 前回ミルクからの経過時間を1分ごとに更新
 setInterval(updateLastMilk, 60000);
