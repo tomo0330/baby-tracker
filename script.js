@@ -87,13 +87,18 @@ function updateScreen() {
 
 // カレンダー描画
 function renderCalendar() {
+  const title = document.getElementById("calendar-title");
+  const container = document.getElementById("calendar-days");
+
+  if (!title || !container) {
+    console.error("カレンダーのHTML要素が見つかりません。index.htmlを確認してください。");
+    return;
+  }
+
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
 
-  document.getElementById("calendar-title").textContent =
-    `${year}年${month + 1}月`;
-
-  const container = document.getElementById("calendar-days");
+  title.textContent = `${year}年${month + 1}月`;
   container.innerHTML = "";
 
   const firstDay = new Date(year, month, 1).getDay();
