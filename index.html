@@ -30,37 +30,83 @@
     <div id="records">
         <p id="empty-message">まだ記録がありません。</p>
     </div>
-
-
-    <!-- 時間選択画面 -->
-
-    <div id="time-modal" class="modal">
-
+    
+    
+    <!-- ミルク入力画面 -->
+    
+    <div id="milk-modal" class="modal">
+    
         <div class="modal-content">
-
-            <h2>何時の記録？</h2>
-
-            <button onclick="setCurrentTime()">
+    
+            <h2>🍼 ミルク</h2>
+    
+            <p>ミルク量</p>
+    
+            <input
+                type="number"
+                id="milk-amount"
+                min="0"
+                step="10"
+            >
+            ml
+    
+            <p>記録時間</p>
+    
+            <input
+                type="time"
+                id="milk-time"
+            >
+    
+            <br><br>
+    
+            <button onclick="setMilkCurrentTime()">
                 現在時刻
             </button>
-
+    
+            <div>
+                <button onclick="cancelMilkInput()">
+                    キャンセル
+                </button>
+    
+                <button onclick="confirmMilkInput()">
+                    記録
+                </button>
+            </div>
+    
+        </div>
+    
+    </div>
+    
+    
+    <!-- おしっこ・うんち時間選択画面 -->
+    
+    <div id="time-modal" class="modal">
+    
+        <div class="modal-content">
+    
+            <h2>何時の記録？</h2>
+    
             <input
                 type="time"
                 id="time-input"
             >
-
+    
+            <button onclick="setCurrentTime()">
+                現在時刻
+            </button>
+    
             <div>
                 <button onclick="cancelTimeInput()">
                     キャンセル
                 </button>
-
+    
                 <button onclick="confirmTimeInput()">
                     記録
                 </button>
             </div>
-
+    
         </div>
-
+    
     </div>
 
 
