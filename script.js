@@ -27,6 +27,7 @@ const db = getFirestore(app);
 let recordsData =
     JSON.parse(localStorage.getItem("babyRecords")) || [];
 
+let pendingText = "";
 
 function addMilk() {
 
@@ -36,37 +37,91 @@ function addMilk() {
         return;
     }
 
-    const time = prompt("何時の記録？\n例：03:30");
+    pendingText = "🍼 ミルク " + amount + "ml";
 
-    if (time === null || time === "") {
-        return;
-    }
-
-    addRecord("🍼 ミルク " + amount + "ml", time);
+    openTimeModal();
 }
 
 
 function addPee() {
 
-    const time = prompt("何時のおしっこ？\n例：03:30");
+    pendingText = "💧 おしっこ";
 
-    if (time === null || time === "") {
-        return;
-    }
-
-    addRecord("💧 おしっこ", time);
+    openTimeModal();
 }
 
 
 function addPoop() {
 
-    const time = prompt("何時のうんち？\n例：03:30");
+    pendingText = "💩 うんち";
 
-    if (time === null || time === "") {
+    openTimeModal();
+}
+
+
+function openTimeModal() {
+
+    const modal =
+        document.getElementById("time-modal");
+
+    const input =
+        document.getElementById("time-input");
+
+    const now = new Date();
+
+    const hours =
+        String(now.getHours()).padStart(2, "0");
+
+    const minutes =
+        String(now.getMinutes()).padStart(2, "0");
+
+    input.value = hours + ":" + minutes;
+
+    modal.style.display = "flex";
+}
+
+
+function setCurrentTime() {
+
+    const input =
+        document.getElementById("time-input");
+
+    const now = new Date();
+
+    const hours =
+        String(now.getHours()).padStart(2, "0");
+
+    const minutes =
+        String(now.getMinutes()).padStart(2, "0");
+
+    input.value = hours + ":" + minutes;
+}
+
+
+function cancelTimeInput() {
+
+    document.getElementById("time-modal")
+        .style.display = "none";
+
+    pendingText = "";
+}
+
+
+function confirmTimeInput() {
+
+    const time =
+        document.getElementById("time-input").value;
+
+    if (time === "") {
         return;
     }
 
-    addRecord("💩 うんち", time);
+    addRecord(pendingText, time);
+
+    document.getElementById("time-modal")
+        .style.display = "none";
+
+    pendingText = "";
 }
 
 
@@ -236,5 +291,8 @@ window.addMilk = addMilk;
 window.addPee = addPee;
 window.addPoop = addPoop;
 window.filterRecords = filterRecords;
+window.setCurrentTime = setCurrentTime;
+window.cancelTimeInput = cancelTimeInput;
+window.confirmTimeInput = confirmTimeInput;
 
 console.log("script.js 読み込みOK");
