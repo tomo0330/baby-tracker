@@ -62,7 +62,8 @@ async function addRecord(text) {
 
     const record = {
         time: time,
-        text: text
+        text: text,
+        timestamp: Date.now()
     };
 
 
