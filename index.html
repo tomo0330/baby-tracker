@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ささら記録</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
@@ -12,13 +13,17 @@
 
     <h2>今日の記録</h2>
 
-    <button>🍼 ミルク</button>
-    <button>💧 おしっこ</button>
-    <button>💩 うんち</button>
+    <button onclick="addMilk()">🍼 ミルク</button>
+    <button onclick="addPee()">💧 おしっこ</button>
+    <button onclick="addPoop()">💩 うんち</button>
 
     <h2>記録一覧</h2>
 
-    <p>まだ記録がありません。</p>
+    <div id="records">
+        <p>まだ記録がありません。</p>
+    </div>
+
+    <script src="script.js"></script>
 
 </body>
 </html>
