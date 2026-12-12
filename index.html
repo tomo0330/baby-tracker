@@ -19,6 +19,13 @@
     <button onclick="resetCache()">🔄 キャッシュリセット（仮）</button>
 
     <h2>記録一覧</h2>
+    
+    <div>
+        <button onclick="filterRecords('all')">全部</button>
+        <button onclick="filterRecords('milk')">🍼 ミルク</button>
+        <button onclick="filterRecords('pee')">💧 おしっこ</button>
+        <button onclick="filterRecords('poop')">💩 うんち</button>
+    </div>
 
 <div id="records">
     <p id="empty-message">まだ記録がありません。</p>
