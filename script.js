@@ -3,7 +3,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebas
 import {
     getFirestore,
     collection,
-    addDoc
+    addDoc,
+    getDocs
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 
@@ -131,6 +132,31 @@ function displayRecords() {
 
 
 displayRecords();
+
+async function loadRecords() {
+
+    const snapshot =
+        await getDocs(collection(db, "records"));
+
+    recordsData = [];
+
+    snapshot.forEach(function(doc) {
+
+        recordsData.push(doc.data());
+
+    });
+
+    recordsData.reverse();
+
+    localStorage.setItem(
+        "babyRecords",
+        JSON.stringify(recordsData)
+    );
+
+    displayRecords();
+}
+
+loadRecords();
 
 
 // HTMLのonclickから呼べるようにする
