@@ -26,7 +26,7 @@ function addRecord(text) {
 
     const records = document.getElementById("records");
 
-    const emptyMessage = records.querySelector("p");
+    const emptyMessage = document.getElementById("empty-message");
 
     if (emptyMessage) {
         emptyMessage.remove();
