@@ -142,12 +142,14 @@ async function loadRecords() {
 
         recordsData = [];
 
+        console.log("Firestore件数:", snapshot.size);
+        
         snapshot.forEach(function(doc) {
-
+        
             console.log("読み込み:", doc.data());
-
+        
             recordsData.push(doc.data());
-
+        
         });
 
         recordsData.reverse();
