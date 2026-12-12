@@ -300,7 +300,14 @@ function weeklyPrint(){
 body{font-family:Arial,'Meiryo',sans-serif;color:#222;margin:0}
 h1{text-align:center;font-size:14pt;margin:0 0 1mm}
 .period{text-align:center;font-size:8pt;margin-bottom:2mm}
-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6pt}
+table{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+}
+.time{
+  width:11mm;
+}
 th,td{
   border:1px solid #888;
   padding:.2mm .25mm;
