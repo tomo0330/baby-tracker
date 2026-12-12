@@ -1,11 +1,5 @@
 function addMilk() {
-    const amount = prompt("ミルクは何ml？");
-
-    if (amount === null || amount === "") {
-        return;
-    }
-
-    addRecord("🍼 ミルク " + amount + "ml");
+    addRecord("🍼 ミルク");
 }
 
 function addPee() {
@@ -17,24 +11,11 @@ function addPoop() {
 }
 
 function addRecord(text) {
-    const now = new Date();
-
-    const time =
-        String(now.getHours()).padStart(2, "0") +
-        ":" +
-        String(now.getMinutes()).padStart(2, "0");
-
     const records = document.getElementById("records");
 
-    const emptyMessage = document.getElementById("empty-message");
+    const record = document.createElement("div");
 
-    if (emptyMessage) {
-        emptyMessage.remove();
-    }
+    record.textContent = text;
 
-    const record = document.createElement("p");
-
-    record.textContent = time + "　" + text;
-
-    records.prepend(record);
+    records.appendChild(record);
 }
