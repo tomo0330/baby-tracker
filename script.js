@@ -938,11 +938,13 @@ col{
 
 th,td{
   border:1px solid #888;
-  padding:.2mm .25mm;
+  padding:0 !important;
   text-align:center;
   vertical-align:middle;
-  height:4.35mm;
-  line-height:1.05;
+  height:4.35mm !important;
+  min-height:4.35mm !important;
+  max-height:4.35mm !important;
+  line-height:1 !important;
   overflow:hidden;
 }
 
