@@ -235,6 +235,6 @@ window.resetCache = resetCache;
 window.addMilk = addMilk;
 window.addPee = addPee;
 window.addPoop = addPoop;
-
+window.filterRecords = filterRecords;
 
 console.log("script.js 読み込みOK");
