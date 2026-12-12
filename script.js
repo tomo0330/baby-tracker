@@ -1019,7 +1019,7 @@ ${dates.map(() =>
 
 <tbody>
 ${rows}
-<tr><th>1日合計</th>${foot}</tr>
+<tr><th class="daily-total-title">1日<br>合計</th>${foot}</tr>
 </tbody>
 </table>
 
