@@ -52,15 +52,20 @@ async function addRecord(text) {
     };
 
     recordsData.unshift(record);
-    
+
     localStorage.setItem(
         "babyRecords",
         JSON.stringify(recordsData)
     );
-    
-    await addDoc(collection(db, "records"), record);
-    
+
     displayRecords();
+
+    try {
+        await addDoc(collection(db, "records"), record);
+        console.log("Firestore保存成功");
+    } catch (error) {
+        console.error("Firestore保存エラー:", error);
+    }
 }
 
 function displayRecords() {
