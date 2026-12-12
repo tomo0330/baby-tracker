@@ -77,6 +77,37 @@ function getRecordsForDate(date) {
     .sort((a, b) => getRecordTimestamp(a) - getRecordTimestamp(b));
 }
 
+// 前回入力したミルク量を取得
+function getLastMilkAmount() {
+  const milkRecords = recordsData
+    .filter(record => record.text && record.text.includes("ミルク"))
+    .sort((a, b) => getRecordTimestamp(b) - getRecordTimestamp(a));
+
+  for (const record of milkRecords) {
+    const match = record.text.match(/(\d+(?:\.\d+)?)\s*ml/i);
+    if (match) return match[1];
+  }
+
+  return "";
+}
+
+// 古い記録にも一覧上では絵文字を表示
+function formatRecordText(text) {
+  if (text.includes("ミルク") && !text.includes("🍼")) {
+    return `🍼 ${text}`;
+  }
+
+  if (text.includes("おしっこ") && !text.includes("💧")) {
+    return `💧 ${text}`;
+  }
+
+  if (text.includes("うんち") && !text.includes("💩")) {
+    return `💩 ${text}`;
+  }
+
+  return text;
+}
+
 // 画面全体を更新
 function updateScreen() {
   renderCalendar();
@@ -129,9 +160,11 @@ function renderCalendar() {
       if (dayRecords.some(r => r.text.includes("ミルク"))) {
         markers.appendChild(makeDot("milk-dot"));
       }
+
       if (dayRecords.some(r => r.text.includes("おしっこ"))) {
         markers.appendChild(makeDot("pee-dot"));
       }
+
       if (dayRecords.some(r => r.text.includes("うんち"))) {
         markers.appendChild(makeDot("poop-dot"));
       }
@@ -156,6 +189,7 @@ function changeMonth(amount) {
     calendarMonth.getMonth() + amount,
     1
   );
+
   renderCalendar();
 }
 
@@ -178,8 +212,10 @@ function changeViewDate() {
   if (!selected) return;
 
   viewDate = selected;
+
   const [year, month] = selected.split("-").map(Number);
   calendarMonth = new Date(year, month - 1, 1);
+
   updateScreen();
 }
 
@@ -193,13 +229,16 @@ function updateDailySummary() {
   let poopCount = 0;
 
   dayRecords.forEach(record => {
-    if (record.text.includes("🍼ミルク")) {
+    if (record.text.includes("ミルク")) {
       milkCount++;
+
       const match = record.text.match(/(\d+(?:\.\d+)?)\s*ml/i);
       if (match) milkTotal += Number(match[1]);
-    } else if (record.text.includes("💧おしっこ")) {
+
+    } else if (record.text.includes("おしっこ")) {
       peeCount++;
-    } else if (record.text.includes("💩うんち")) {
+
+    } else if (record.text.includes("うんち")) {
       poopCount++;
     }
   });
@@ -215,10 +254,12 @@ function updateDailySummary() {
       <strong>${milkTotal} ml</strong>
       <small>${milkCount}回</small>
     </div>
+
     <div class="summary-item">
       <span>💧 おしっこ</span>
       <strong>${peeCount}回</strong>
     </div>
+
     <div class="summary-item">
       <span>💩 うんち</span>
       <strong>${poopCount}回</strong>
@@ -250,6 +291,7 @@ function updateLastMilk() {
 
   const elapsed = Math.max(0, Date.now() - getRecordTimestamp(lastMilk));
   const totalMinutes = Math.floor(elapsed / 60000);
+
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);
   const minutes = totalMinutes % 60;
@@ -273,8 +315,10 @@ function renderRecords() {
 
   if (currentFilter === "milk") {
     list = list.filter(r => r.text.includes("ミルク"));
+
   } else if (currentFilter === "pee") {
     list = list.filter(r => r.text.includes("おしっこ"));
+
   } else if (currentFilter === "poop") {
     list = list.filter(r => r.text.includes("うんち"));
   }
@@ -297,7 +341,7 @@ function renderRecords() {
     time.textContent = record.time || "--:--";
 
     const description = document.createElement("span");
-    description.textContent = record.text;
+    description.textContent = formatRecordText(record.text);
 
     info.append(time, description);
 
@@ -325,10 +369,14 @@ function closeModal(id) {
   document.getElementById(id).style.display = "none";
 }
 
+// ミルク入力
 function addMilk() {
   document.getElementById("milk-date").value = viewDate;
   document.getElementById("milk-time").value = getCurrentTime();
-  document.getElementById("milk-amount").value = "";
+
+  // 前回入力したミルク量を自動で補完
+  document.getElementById("milk-amount").value = getLastMilkAmount();
+
   openModal("milk-modal");
 }
 
@@ -341,15 +389,22 @@ function addPoop() {
 }
 
 function openTimeModal(type) {
-  pendingText = type;
+  pendingText = type === "おしっこ"
+    ? "💧 おしっこ"
+    : "💩 うんち";
+
   document.getElementById("time-modal-title").textContent =
-    type === "おしっこ" ? "💧 おしっこを記録" : "💩 うんちを記録";
+    type === "おしっこ"
+      ? "💧 おしっこを記録"
+      : "💩 うんちを記録";
 
   document.getElementById("time-date").value = viewDate;
   document.getElementById("time-value").value = getCurrentTime();
+
   openModal("time-modal");
 }
 
+// ミルク保存
 async function confirmMilk() {
   const amount = document.getElementById("milk-amount").value;
   const date = document.getElementById("milk-date").value;
@@ -360,10 +415,11 @@ async function confirmMilk() {
     return;
   }
 
-  await addRecord(`ミルク ${amount}ml`, date, time);
+  await addRecord(`🍼 ミルク ${amount}ml`, date, time);
   closeModal("milk-modal");
 }
 
+// おしっこ・うんち保存
 async function confirmTimeRecord() {
   const date = document.getElementById("time-date").value;
   const time = document.getElementById("time-value").value;
@@ -389,6 +445,7 @@ async function addRecord(text, date, time) {
       timestamp,
       createdAt: Date.now()
     });
+
   } catch (error) {
     console.error("保存エラー:", error);
     alert("記録を保存できませんでした。通信状態を確認してください。");
@@ -401,6 +458,7 @@ async function deleteRecord(id) {
 
   try {
     await deleteDoc(doc(db, "records", id));
+
   } catch (error) {
     console.error("削除エラー:", error);
     alert("削除できませんでした。");
@@ -415,21 +473,14 @@ onSnapshot(recordsRef, snapshot => {
   }));
 
   updateScreen();
+
 }, error => {
   console.error("読み込みエラー:", error);
   alert("記録を読み込めませんでした。");
 });
 
-// 初期表示
-document.getElementById("view-date").value = viewDate;
-calendarMonth = new Date();
-calendarMonth.setDate(1);
-updateScreen();
-
-// 経過時間を1分ごとに更新
-setInterval(updateLastMilk, 60000);
-
 // HTMLから呼び出す関数
+// 初期描画より先に登録してエラーを防ぐ
 window.addMilk = addMilk;
 window.addPee = addPee;
 window.addPoop = addPoop;
@@ -440,3 +491,14 @@ window.changeMonth = changeMonth;
 window.showToday = showToday;
 window.changeViewDate = changeViewDate;
 window.setFilter = setFilter;
+
+// 初期表示
+document.getElementById("view-date").value = viewDate;
+
+calendarMonth = new Date();
+calendarMonth.setDate(1);
+
+updateScreen();
+
+// 経過時間を1分ごとに更新
+setInterval(updateLastMilk, 60000);
