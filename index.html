@@ -1,10 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ささら記録</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <style>
     .record-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .record-buttons button{min-height:58px;font-size:16px}
@@ -16,7 +17,8 @@
     .modal-content{width:min(100%,420px);max-height:90vh;overflow:auto;background:white;border-radius:14px;padding:20px;box-sizing:border-box}
     .modal-content label{display:block;margin:12px 0 5px}
     .modal-content input,.modal-content select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px}
-    .modal-buttons{display:flex;gap:8px;margin-top:18px}.modal-buttons button{flex:1;padding:11px;border:0;border-radius:8px}
+    .modal-buttons{display:flex;gap:8px;margin-top:18px}
+    .modal-buttons button{flex:1;padding:11px;border:0;border-radius:8px}
     .save-button{background:#486b91;color:white}
     .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .choice-grid button{padding:12px 6px;border:1px solid #cbd2da;border-radius:9px;background:#f5f7fa;color:#333;font-size:15px;cursor:pointer}
@@ -32,6 +34,7 @@
     <button class="pee-button" onclick="addDiaper()">💧 排泄</button>
     <button onclick="addNursing()">🤱 授乳</button>
     <button onclick="addPumping()">🥛 搾乳</button>
+    <button onclick="addBath()">🛁 沐浴</button>
   </section>
 
   <section class="panel">
@@ -62,9 +65,7 @@
       <button onclick="showToday()">今日に戻る</button>
     </div>
     <div class="weekly-report-area">
-      <button id="weekly-report-button" class="weekly-report-button">
-        📄 この週の記録表を印刷・PDF保存
-      </button>
+      <button id="weekly-report-button" class="weekly-report-button">📄 この週の記録表を印刷・PDF保存</button>
       <p>選択した日付を含む月曜日〜日曜日をA4縦で印刷します。</p>
     </div>
   </section>
@@ -77,6 +78,7 @@
       <button onclick="setFilter('diaper')">排泄</button>
       <button onclick="setFilter('nursing')">授乳</button>
       <button onclick="setFilter('pumping')">搾乳</button>
+      <button onclick="setFilter('bath')">沐浴</button>
     </div>
     <div id="records"></div>
   </section>
@@ -100,28 +102,24 @@
 
 <div id="diaper-modal" class="modal">
   <div class="modal-content">
-    <h2>排泄を記録</h2>
+    <h2>💧 排泄を記録</h2>
     <p>尿と便の両方を選んでね。</p>
-
     <label>尿</label>
     <div class="choice-grid" data-status-group="urine">
       <button type="button" data-status="＋" onclick="setDiaperStatus('urine','＋')">＋ した</button>
       <button type="button" data-status="－" onclick="setDiaperStatus('urine','－')">－ していない</button>
     </div>
     <input id="urine-status" type="hidden" value="＋">
-
     <label>便</label>
     <div class="choice-grid" data-status-group="stool">
       <button type="button" data-status="＋" onclick="setDiaperStatus('stool','＋')">＋ した</button>
       <button type="button" data-status="－" onclick="setDiaperStatus('stool','－')">－ していない</button>
     </div>
     <input id="stool-status" type="hidden" value="－">
-
     <label for="diaper-date">日付</label>
     <input type="date" id="diaper-date">
     <label for="diaper-time">時間</label>
     <input type="time" id="diaper-time">
-
     <div class="modal-buttons">
       <button onclick="closeModal('diaper-modal')">キャンセル</button>
       <button class="save-button" onclick="saveDiaper()">保存</button>
@@ -147,6 +145,6 @@
   </div>
 </div>
 
-<script type="module" src="script.js?v=11"></script>
+<script type="module" src="script.js?v=12"></script>
 </body>
 </html>
