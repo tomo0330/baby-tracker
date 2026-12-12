@@ -1,3 +1,4 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 function weeklyPrint(){
   const dates=weekDates(viewDate);
