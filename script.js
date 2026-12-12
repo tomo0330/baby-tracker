@@ -306,6 +306,57 @@ function resetCache() {
     location.reload();
 }
 
+function setMilkCurrentTime() {
+
+    const input =
+        document.getElementById("milk-time");
+
+    const now = new Date();
+
+    const hours =
+        String(now.getHours()).padStart(2, "0");
+
+    const minutes =
+        String(now.getMinutes()).padStart(2, "0");
+
+    input.value = hours + ":" + minutes;
+}
+
+
+function cancelMilkInput() {
+
+    document.getElementById("milk-modal")
+        .style.display = "none";
+}
+
+
+async function confirmMilkInput() {
+
+    const amount =
+        document.getElementById("milk-amount").value;
+
+    const time =
+        document.getElementById("milk-time").value;
+
+    if (amount === "" || time === "") {
+        return;
+    }
+
+    // 次回のためにミルク量を保存
+    localStorage.setItem(
+        "lastMilkAmount",
+        amount
+    );
+
+    await addRecord(
+        "🍼 ミルク " + amount + "ml",
+        time
+    );
+
+    document.getElementById("milk-modal")
+        .style.display = "none";
+}
+
 window.resetCache = resetCache;
 
 
@@ -316,5 +367,8 @@ window.filterRecords = filterRecords;
 window.setCurrentTime = setCurrentTime;
 window.cancelTimeInput = cancelTimeInput;
 window.confirmTimeInput = confirmTimeInput;
+window.setMilkCurrentTime = setMilkCurrentTime;
+window.cancelMilkInput = cancelMilkInput;
+window.confirmMilkInput = confirmMilkInput;
 
 console.log("script.js 読み込みOK");
