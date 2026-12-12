@@ -26,49 +26,102 @@ let recordsData = [];
 let pendingText = "";
 let currentFilter = "all";
 
-// 今日の日付を取得
+// 日付をYYYY-MM-DD形式にする
 function getTodayKey() {
     const now = new Date();
 
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
+    return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+    ].join("-");
 }
 
-// 今日の記録だけ取得
-function getTodayRecords() {
-    const today = getTodayKey();
+// 選択中の日付
+function getViewDate() {
+    return document.getElementById("view-date").value;
+}
+
+// 記録の日付を取得
+// dateがない古い記録はtimestampから判定
+function getRecordDate(record) {
+    if (record.date) {
+        return record.date;
+    }
+
+    if (record.timestamp) {
+        const date = new Date(record.timestamp);
+
+        return [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, "0"),
+            String(date.getDate()).padStart(2, "0")
+        ].join("-");
+    }
+
+    return "";
+}
+
+// 記録用のtimestampを作成
+function makeTimestamp(date, time) {
+    return new Date(`${date}T${time}:00`).getTime();
+}
+
+// 今日の日付を初期設定
+function initializeDate() {
+    document.getElementById("view-date").value = getTodayKey();
+}
+
+// 日付変更
+function changeViewDate() {
+    updateDailySummary();
+    displayRecords();
+}
+
+// 前日・翌日
+function changeViewDay(amount) {
+    const input = document.getElementById("view-date");
+
+    const date = new Date(input.value + "T12:00:00");
+
+    date.setDate(date.getDate() + amount);
+
+    input.value = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+    ].join("-");
+
+    changeViewDate();
+}
+
+// 今日に戻る
+function showToday() {
+    document.getElementById("view-date").value = getTodayKey();
+
+    changeViewDate();
+}
+
+// 選択日の記録を取得
+function getSelectedRecords() {
+    const selectedDate = getViewDate();
 
     return recordsData.filter(record => {
-        if (!record.timestamp) return false;
-
-        return getDateKey(record.timestamp) === today;
+        return getRecordDate(record) === selectedDate;
     });
-}
-
-// タイムスタンプから日付を取得
-function getDateKey(timestamp) {
-    const date = new Date(timestamp);
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
 }
 
 // 今日の集計
 function updateDailySummary() {
-    const todayRecords = getTodayRecords();
+    const selectedRecords = getSelectedRecords();
 
     let milkTotal = 0;
     let milkCount = 0;
     let peeCount = 0;
     let poopCount = 0;
 
-    todayRecords.forEach(record => {
+    selectedRecords.forEach(record => {
+
         if (record.text.includes("🍼")) {
             const match = record.text.match(/(\d+(?:\.\d+)?)\s*ml/);
 
@@ -88,33 +141,37 @@ function updateDailySummary() {
         }
     });
 
-    const summary = document.getElementById("daily-summary");
+    document.getElementById("summary-title").textContent =
+        getViewDate() + " の集計";
 
-    summary.innerHTML = `
-        <p>🍼 今日のミルク：${milkTotal} ml</p>
-        <p>🍼 今日のミルク回数：${milkCount} 回</p>
-        <p>💧 今日のおしっこ：${peeCount} 回</p>
-        <p>💩 今日のうんち：${poopCount} 回</p>
+    document.getElementById("daily-summary").innerHTML = `
+        <p>🍼 ミルク合計：${milkTotal} ml</p>
+        <p>🍼 ミルク回数：${milkCount} 回</p>
+        <p>💧 おしっこ：${peeCount} 回</p>
+        <p>💩 うんち：${poopCount} 回</p>
     `;
+}
+
+// 現在時刻を取得
+function getCurrentTime() {
+    const now = new Date();
+
+    return (
+        String(now.getHours()).padStart(2, "0") +
+        ":" +
+        String(now.getMinutes()).padStart(2, "0")
+    );
 }
 
 // ミルク入力
 function addMilk() {
-    const modal = document.getElementById("milk-modal");
-    const amountInput = document.getElementById("milk-amount");
-    const timeInput = document.getElementById("milk-time");
+    document.getElementById("milk-amount").value =
+        localStorage.getItem("lastMilkAmount") || 80;
 
-    const lastAmount = localStorage.getItem("lastMilkAmount");
+    document.getElementById("milk-date").value = getTodayKey();
+    document.getElementById("milk-time").value = getCurrentTime();
 
-    amountInput.value = lastAmount || 80;
-
-    const now = new Date();
-
-    timeInput.value =
-        String(now.getHours()).padStart(2, "0") + ":" +
-        String(now.getMinutes()).padStart(2, "0");
-
-    modal.style.display = "flex";
+    document.getElementById("milk-modal").style.display = "flex";
 }
 
 // おしっこ
@@ -131,26 +188,23 @@ function addPoop() {
 
 // 時間入力画面
 function openTimeModal() {
-    const modal = document.getElementById("time-modal");
-    const input = document.getElementById("time-input");
+    document.getElementById("time-modal-title").textContent =
+        pendingText;
 
-    const now = new Date();
+    document.getElementById("time-date").value = getTodayKey();
+    document.getElementById("time-input").value = getCurrentTime();
 
-    input.value =
-        String(now.getHours()).padStart(2, "0") + ":" +
-        String(now.getMinutes()).padStart(2, "0");
-
-    modal.style.display = "flex";
+    document.getElementById("time-modal").style.display = "flex";
 }
 
-// 現在時刻
+// 時間だけ現在にする
 function setCurrentTime() {
-    const input = document.getElementById("time-input");
-    const now = new Date();
+    document.getElementById("time-input").value = getCurrentTime();
+}
 
-    input.value =
-        String(now.getHours()).padStart(2, "0") + ":" +
-        String(now.getMinutes()).padStart(2, "0");
+// ミルクの時間だけ現在にする
+function setMilkCurrentTime() {
+    document.getElementById("milk-time").value = getCurrentTime();
 }
 
 // 時間入力キャンセル
@@ -160,28 +214,65 @@ function cancelTimeInput() {
 }
 
 // 時間入力確定
-function confirmTimeInput() {
+async function confirmTimeInput() {
+    const date = document.getElementById("time-date").value;
     const time = document.getElementById("time-input").value;
 
-    if (!time || !pendingText) return;
+    if (!date || !time || !pendingText) {
+        alert("日付と時間を入力してください");
+        return;
+    }
 
-    addRecord(pendingText, time);
+    await addRecord(pendingText, date, time);
 
     document.getElementById("time-modal").style.display = "none";
     pendingText = "";
 }
 
-// 記録追加
-async function addRecord(text, time) {
+// ミルクキャンセル
+function cancelMilkInput() {
+    document.getElementById("milk-modal").style.display = "none";
+}
+
+// ミルク確定
+async function confirmMilkInput() {
+    const amount = document.getElementById("milk-amount").value;
+    const date = document.getElementById("milk-date").value;
+    const time = document.getElementById("milk-time").value;
+
+    const amountNumber = Number(amount);
+
+    if (!amount || !date || !time || !Number.isFinite(amountNumber) || amountNumber <= 0) {
+        alert("ミルク量・日付・時間を正しく入力してください");
+        return;
+    }
+
+    localStorage.setItem("lastMilkAmount", amount);
+
+    await addRecord(
+        "🍼 ミルク " + amountNumber + "ml",
+        date,
+        time
+    );
+
+    document.getElementById("milk-modal").style.display = "none";
+}
+
+// Firebaseに記録追加
+async function addRecord(text, date, time) {
     const record = {
+        date: date,
         time: time,
         text: text,
-        timestamp: Date.now()
+        timestamp: makeTimestamp(date, time),
+        createdAt: Date.now()
     };
 
     try {
         await addDoc(collection(db, "records"), record);
-        console.log("Firestore保存成功");
+
+        console.log("Firestore保存成功", record);
+
     } catch (error) {
         console.error("Firestore保存エラー:", error);
         alert("記録の保存に失敗しました");
@@ -190,9 +281,13 @@ async function addRecord(text, time) {
 
 // 記録削除
 async function deleteRecord(id) {
+    if (!confirm("この記録を削除しますか？")) {
+        return;
+    }
+
     try {
         await deleteDoc(doc(db, "records", id));
-        console.log("記録を削除しました");
+
     } catch (error) {
         console.error("削除エラー:", error);
         alert("削除に失敗しました");
@@ -207,48 +302,55 @@ function filterRecords(type) {
 
 // 記録一覧表示
 function displayRecords() {
-    const records = document.getElementById("records");
-    records.innerHTML = "";
+    const container = document.getElementById("records");
 
-    let filteredRecords = recordsData;
+    container.innerHTML = "";
+
+    let filteredRecords = getSelectedRecords();
 
     if (currentFilter === "milk") {
-        filteredRecords = recordsData.filter(record =>
+        filteredRecords = filteredRecords.filter(record =>
             record.text.includes("🍼")
         );
     }
 
     if (currentFilter === "pee") {
-        filteredRecords = recordsData.filter(record =>
+        filteredRecords = filteredRecords.filter(record =>
             record.text.includes("💧")
         );
     }
 
     if (currentFilter === "poop") {
-        filteredRecords = recordsData.filter(record =>
+        filteredRecords = filteredRecords.filter(record =>
             record.text.includes("💩")
         );
     }
 
+    filteredRecords.sort((a, b) => {
+        return b.timestamp - a.timestamp;
+    });
+
     if (filteredRecords.length === 0) {
-        records.innerHTML = "<p>まだ記録がありません。</p>";
+        container.innerHTML = "<p>この日の記録はありません。</p>";
         return;
     }
 
     filteredRecords.forEach(record => {
         const div = document.createElement("div");
+        div.className = "record-item";
 
-        div.textContent = record.time + "　" + record.text;
+        const text = document.createElement("span");
+        text.textContent = record.time + "　" + record.text;
 
         const button = document.createElement("button");
         button.textContent = "削除";
 
-        button.onclick = function() {
-            deleteRecord(record.id);
-        };
+        button.onclick = () => deleteRecord(record.id);
 
+        div.appendChild(text);
         div.appendChild(button);
-        records.appendChild(div);
+
+        container.appendChild(div);
     });
 }
 
@@ -256,6 +358,7 @@ function displayRecords() {
 function loadRecordsRealtime() {
     onSnapshot(
         collection(db, "records"),
+
         function(snapshot) {
             recordsData = [];
 
@@ -266,22 +369,22 @@ function loadRecordsRealtime() {
                 });
             });
 
-            recordsData.sort((a, b) => {
-                return b.timestamp - a.timestamp;
-            });
+            recordsData.sort((a, b) => b.timestamp - a.timestamp);
 
             localStorage.setItem(
                 "babyRecords",
                 JSON.stringify(recordsData)
             );
 
-            displayRecords();
             updateDailySummary();
+            displayRecords();
 
             console.log("Firestoreリアルタイム更新");
         },
+
         function(error) {
-            console.error("読み込みエラー:", error);
+            console.error("Firebase読み込みエラー:", error);
+            alert("記録の読み込みに失敗しました");
         }
     );
 }
@@ -289,62 +392,22 @@ function loadRecordsRealtime() {
 // キャッシュリセット
 function resetCache() {
     localStorage.removeItem("babyRecords");
-
-    console.log("キャッシュリセット実行");
-    alert("キャッシュを削除しました");
-
     location.reload();
 }
 
-// ミルク現在時刻
-function setMilkCurrentTime() {
-    const input = document.getElementById("milk-time");
-    const now = new Date();
-
-    input.value =
-        String(now.getHours()).padStart(2, "0") + ":" +
-        String(now.getMinutes()).padStart(2, "0");
-}
-
-// ミルクキャンセル
-function cancelMilkInput() {
-    document.getElementById("milk-modal").style.display = "none";
-}
-
-// ミルク記録確定
-async function confirmMilkInput() {
-    const amount = document.getElementById("milk-amount").value;
-    const time = document.getElementById("milk-time").value;
-
-    if (amount === "" || time === "") return;
-
-    const amountNumber = Number(amount);
-
-    if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
-        alert("ミルク量を正しく入力してください");
-        return;
-    }
-
-    localStorage.setItem("lastMilkAmount", amount);
-
-    await addRecord(
-        "🍼 ミルク " + amountNumber + "ml",
-        time
-    );
-
-    document.getElementById("milk-modal").style.display = "none";
-}
-
-// 日付変更時の再集計
-setInterval(() => {
-    updateDailySummary();
-}, 60000);
-
 // 初期化
+initializeDate();
 loadRecordsRealtime();
 
+// 日付が変わったら自動更新
+setInterval(() => {
+    if (getViewDate() === getTodayKey()) {
+        updateDailySummary();
+        displayRecords();
+    }
+}, 60000);
+
 // HTMLから呼び出す関数
-window.resetCache = resetCache;
 window.addMilk = addMilk;
 window.addPee = addPee;
 window.addPoop = addPoop;
@@ -355,5 +418,9 @@ window.confirmTimeInput = confirmTimeInput;
 window.setMilkCurrentTime = setMilkCurrentTime;
 window.cancelMilkInput = cancelMilkInput;
 window.confirmMilkInput = confirmMilkInput;
+window.changeViewDate = changeViewDate;
+window.changeViewDay = changeViewDay;
+window.showToday = showToday;
+window.resetCache = resetCache;
 
 console.log("script.js 読み込みOK");
