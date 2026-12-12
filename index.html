@@ -7,35 +7,6 @@
     <link rel="stylesheet" href="style.css">
 </head>
 
-<div id="time-modal" class="modal">
-
-    <div class="modal-content">
-
-        <h2 id="time-title">何時の記録？</h2>
-
-        <input
-            type="time"
-            id="time-input"
-        >
-
-        <button onclick="setCurrentTime()">
-            現在時刻
-        </button>
-
-        <div>
-            <button onclick="cancelTimeInput()">
-                キャンセル
-            </button>
-
-            <button onclick="confirmTimeInput()">
-                記録
-            </button>
-        </div>
-
-    </div>
-
-</div>
-    
 <body>
 
     <h1>👶 ささら記録</h1>
@@ -48,7 +19,7 @@
     <button onclick="resetCache()">🔄 キャッシュリセット（仮）</button>
 
     <h2>記録一覧</h2>
-    
+
     <div>
         <button onclick="filterRecords('all')">全部</button>
         <button onclick="filterRecords('milk')">🍼 ミルク</button>
@@ -56,9 +27,47 @@
         <button onclick="filterRecords('poop')">💩 うんち</button>
     </div>
 
-<div id="records">
-    <p id="empty-message">まだ記録がありません。</p>
-</div>
+    <div id="records">
+        <p id="empty-message">まだ記録がありません。</p>
+    </div>
+
+
+    <!-- 時間選択画面 -->
+
+    <div id="time-modal" class="modal">
+
+        <div class="modal-content">
+
+            <h2>何時の記録？</h2>
+
+            <button onclick="setCurrentTime()">
+                現在時刻
+            </button>
+
+            <button onclick="showTimePicker()">
+                時間を指定
+            </button>
+
+            <input
+                type="time"
+                id="time-input"
+                style="display: none;"
+            >
+
+            <div>
+                <button onclick="cancelTimeInput()">
+                    キャンセル
+                </button>
+
+                <button onclick="confirmTimeInput()">
+                    記録
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
 
     <script type="module" src="script.js"></script>
 
