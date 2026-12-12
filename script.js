@@ -36,19 +36,37 @@ function addMilk() {
         return;
     }
 
-    addRecord("🍼 ミルク " + amount + "ml");
+    const time = prompt("何時の記録？\n例：03:30");
+
+    if (time === null || time === "") {
+        return;
+    }
+
+    addRecord("🍼 ミルク " + amount + "ml", time);
 }
 
 
 function addPee() {
 
-    addRecord("💧 おしっこ");
+    const time = prompt("何時のおしっこ？\n例：03:30");
+
+    if (time === null || time === "") {
+        return;
+    }
+
+    addRecord("💧 おしっこ", time);
 }
 
 
 function addPoop() {
 
-    addRecord("💩 うんち");
+    const time = prompt("何時のうんち？\n例：03:30");
+
+    if (time === null || time === "") {
+        return;
+    }
+
+    addRecord("💩 うんち", time);
 }
 
 
