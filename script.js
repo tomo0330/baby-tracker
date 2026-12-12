@@ -152,6 +152,13 @@ function loadRecordsRealtime() {
 
 loadRecordsRealtime();
 
+function resetCache() {
+    localStorage.clear();
+    location.reload();
+}
+
+window.resetCache = resetCache;
+
 
 window.addMilk = addMilk;
 window.addPee = addPee;
