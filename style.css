@@ -1,8 +1,14 @@
+@@ -1,269 +1,357 @@
 * {
   box-sizing: border-box;
 }
 
 body {
+    font-family: sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #f7f7f7;
+    color: #333;
   font-family: sans-serif;
   margin: 0;
   padding: 16px;
@@ -16,20 +22,29 @@ header {
 }
 
 h1 {
+    text-align: center;
   margin: 8px 0;
   color: #555;
 }
 
 h2 {
+    margin-top: 28px;
+    font-size: 20px;
   font-size: 18px;
   margin: 0 0 15px;
 }
 
+/* カレンダー */
 main {
   max-width: 600px;
   margin: 0 auto;
 }
 
+.calendar {
+    background: white;
+    padding: 15px;
+    border-radius: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 .panel {
   background: white;
   border-radius: 14px;
@@ -38,6 +53,11 @@ main {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
 /* 記録ボタン */
 .record-buttons {
   display: grid;
@@ -46,6 +66,9 @@ main {
   margin-bottom: 16px;
 }
 
+.calendar-header h3 {
+    margin: 0;
+    font-size: 20px;
 .record-buttons button {
   border: none;
   border-radius: 12px;
@@ -55,21 +78,52 @@ main {
   cursor: pointer;
 }
 
+.calendar-weekdays,
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
 .milk-button {
   background: #fff0c9;
   color: #8a641c;
 }
 
+.calendar-weekdays div {
+    text-align: center;
+    padding: 8px 0;
+    font-size: 13px;
+    color: #777;
+    font-weight: bold;
 .pee-button {
   background: #dff3ff;
   color: #347da3;
 }
 
+.calendar-day {
+    min-width: 0;
+    min-height: 53px;
+    padding: 5px 0;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: #f7f8fa;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 15px;
 .poop-button {
   background: #f5e5d8;
   color: #8b5b3c;
 }
 
+.calendar-day.selected {
+    background: #dceeff;
+    border-color: #5b9edb;
+    color: #1769aa;
+    font-weight: bold;
 /* 今日の集計 */
 .summary-grid {
   display: grid;
@@ -77,6 +131,8 @@ main {
   gap: 8px;
 }
 
+.calendar-day.today {
+    border-color: #8ab8e0;
 .summary-item {
   background: #f8f8f8;
   border-radius: 10px;
@@ -87,24 +143,39 @@ main {
   gap: 7px;
 }
 
+.calendar-day.selected.today {
+    background: #dceeff;
 .summary-item span {
   font-size: 13px;
 }
 
+.calendar-empty {
+    min-height: 53px;
 .summary-item strong {
   font-size: 18px;
 }
 
+.calendar-markers {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    height: 6px;
 .summary-item small {
   color: #888;
 }
 
+.marker {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
 /* 前回のミルク */
 .milk-status {
   text-align: center;
   background: #fff9e9;
 }
 
+.milk-marker {
+    background: #e8a64b;
 .last-milk-time {
   font-size: 21px;
   font-weight: bold;
@@ -112,11 +183,15 @@ main {
   margin: 10px 0 18px;
 }
 
+.pee-marker {
+    background: #58a7dc;
 .elapsed-label {
   color: #777;
   font-size: 13px;
 }
 
+.poop-marker {
+    background: #d97979;
 .milk-elapsed {
   font-size: 28px;
   font-weight: bold;
@@ -124,6 +199,13 @@ main {
   margin-top: 7px;
 }
 
+.calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 15px;
+    font-size: 12px;
+    color: #666;
 /* カレンダー */
 .calendar-header {
   display: flex;
@@ -132,10 +214,21 @@ main {
   margin-bottom: 15px;
 }
 
+.calendar-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+    padding-top: 12px;
+    border-top: 1px solid #eee;
 .calendar-header h2 {
   margin: 0;
 }
 
+.calendar-footer input {
+    min-width: 0;
+    flex: 1;
 .calendar-header button {
   border: none;
   background: #eee;
@@ -146,6 +239,7 @@ main {
   cursor: pointer;
 }
 
+/* ボタン */
 .calendar-weekdays,
 .calendar-days {
   display: grid;
@@ -153,12 +247,23 @@ main {
   text-align: center;
 }
 
+button {
+    padding: 10px 14px;
+    margin: 4px;
+    border: none;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    cursor: pointer;
+    font-size: 14px;
 .calendar-weekdays div {
   padding: 8px 0;
   color: #888;
   font-size: 13px;
 }
 
+button:active {
+    transform: scale(0.97);
 .calendar-day {
   position: relative;
   min-height: 48px;
@@ -170,15 +275,23 @@ main {
   cursor: pointer;
 }
 
+.record-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
 .calendar-day.today {
   border: 1px solid #e2a84e;
 }
 
+.filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
 .calendar-day.selected {
   background: #f6dcae;
   font-weight: bold;
 }
 
+/* 集計 */
 .calendar-markers {
   display: flex;
   justify-content: center;
@@ -189,12 +302,20 @@ main {
   right: 0;
 }
 
+#daily-summary {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
 .calendar-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
 }
 
+#daily-summary p {
+    margin: 12px 0;
+    font-size: 17px;
 .milk-dot {
   background: #e5a62d;
 }
@@ -233,6 +354,8 @@ main {
   margin-bottom: 12px;
 }
 
+#records {
+    margin-top: 15px;
 .filter-buttons button {
   border: none;
   border-radius: 20px;
@@ -242,6 +365,14 @@ main {
 }
 
 .record-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: white;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -250,12 +381,16 @@ main {
   border-bottom: 1px solid #eee;
 }
 
+.record-item button {
+    color: #d9534f;
+    flex-shrink: 0;
 .record-info {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
+/* モーダル */
 .record-info strong {
   font-size: 14px;
 }
@@ -281,6 +416,16 @@ main {
 
 /* モーダル */
 .modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
   display: none;
   position: fixed;
   inset: 0;
@@ -292,6 +437,12 @@ main {
 }
 
 .modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    width: 85%;
+    max-width: 350px;
   width: 100%;
   max-width: 380px;
   background: white;
@@ -299,16 +450,26 @@ main {
   padding: 22px;
 }
 
+.modal-content input {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
 .modal-content h2 {
   margin-bottom: 20px;
 }
 
+.modal-content p {
+    margin-bottom: 8px;
 .modal-content label {
   display: block;
   font-size: 14px;
   margin: 12px 0 6px;
 }
 
+/* スマホ */
 .modal-content input {
   width: 100%;
   padding: 12px;
@@ -317,12 +478,19 @@ main {
   font-size: 16px;
 }
 
+@media (max-width: 480px) {
+    body {
+        padding: 12px;
+    }
 .modal-buttons {
   display: flex;
   gap: 10px;
   margin-top: 22px;
 }
 
+    .calendar {
+        padding: 10px;
+    }
 .modal-buttons button {
   flex: 1;
   border: none;
@@ -332,21 +500,35 @@ main {
   cursor: pointer;
 }
 
+    .calendar-day {
+        min-height: 45px;
+        font-size: 14px;
+    }
 .modal-buttons .save-button {
   background: #e9c27e;
   color: #fff;
   font-weight: bold;
 }
 
+    .calendar-empty {
+        min-height: 45px;
+    }
 @media (max-width: 400px) {
   body {
     padding: 10px;
   }
 
+    .calendar-legend {
+        gap: 8px;
+        font-size: 11px;
+    }
   .panel {
     padding: 14px;
   }
 
+    .record-item {
+        font-size: 14px;
+    }
   .record-buttons button {
     font-size: 13px;
   }
@@ -355,47 +537,3 @@ main {
     font-size: 16px;
   }
 }
-
-
-/* =========================
-   週間記録表：縦並び修正
-========================= */
-
-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6pt}
-th,td{
-  border:1px solid #888;
-  padding:0;
-  text-align:center;
-  vertical-align:middle;
-  height:4.35mm;
-  line-height:1;
-  overflow:hidden;
-}
-thead th{background:#e8eddf;height:6mm;font-size:6.5pt}
-.time{width:11mm;background:#f2f2f2;font-size:6pt;font-weight:normal}
-.subhead{height:5mm;font-size:5.5pt}
-.feeding-cell,.diaper-cell{
-  width:auto;
-  white-space:nowrap;
-  height:4.35mm;
-  overflow:hidden;
-}
-.diaper-cell{font-size:5.2pt;line-height:1.1}
-.event{
-  display:block;
-  font-size:4pt;
-  line-height:1;
-  margin:0;
-  padding:0;
-  font-weight:bold;
-  white-space:nowrap;
-}
-.totals{
-  height:14mm;
-  text-align:left;
-  padding:1mm;
-  font-size:5.7pt;
-  line-height:1.5;
-  background:#fafafa;
-}
-.footnote{font-size:5.5pt;margin-top:1.5mm;color:#555}
