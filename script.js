@@ -41,14 +41,12 @@ function addMilk() {
 function addPee() {
 
     addRecord("💧 おしっこ");
-
 }
 
 
 function addPoop() {
 
     addRecord("💩 うんち");
-
 }
 
 
@@ -83,9 +81,7 @@ async function addRecord(text) {
             "Firestore保存エラー:",
             error
         );
-
     }
-
 }
 
 
@@ -95,6 +91,7 @@ function displayRecords() {
         document.getElementById("records");
 
     records.innerHTML = "";
+
 
     recordsData.forEach(function(record) {
 
@@ -109,7 +106,6 @@ function displayRecords() {
         records.appendChild(div);
 
     });
-
 }
 
 
@@ -117,9 +113,11 @@ function loadRecordsRealtime() {
 
     onSnapshot(
         collection(db, "records"),
+
         function(snapshot) {
 
             recordsData = [];
+
 
             snapshot.forEach(function(doc) {
 
@@ -127,14 +125,18 @@ function loadRecordsRealtime() {
 
             });
 
+
             recordsData.reverse();
+
 
             localStorage.setItem(
                 "babyRecords",
                 JSON.stringify(recordsData)
             );
 
+
             displayRecords();
+
 
             console.log(
                 "Firestoreリアルタイム更新"
@@ -142,16 +144,15 @@ function loadRecordsRealtime() {
 
         }
     );
-
 }
 
 
 loadRecordsRealtime();
 
 
-// HTMLのonclickから呼べるようにする
 window.addMilk = addMilk;
 window.addPee = addPee;
 window.addPoop = addPoop;
+
 
 console.log("script.js 読み込みOK");
