@@ -4,7 +4,9 @@ import {
     getFirestore,
     collection,
     addDoc,
-    onSnapshot
+    onSnapshot,
+    deleteDoc,
+    doc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 
@@ -85,6 +87,14 @@ async function addRecord(text) {
     }
 }
 
+async function deleteRecord(id) {
+    try {
+        await deleteDoc(doc(db, "records", id));
+        console.log("記録を削除しました");
+    } catch (error) {
+        console.error("削除エラー:", error);
+    }
+}
 
 function displayRecords() {
 
@@ -92,7 +102,6 @@ function displayRecords() {
         document.getElementById("records");
 
     records.innerHTML = "";
-
 
     recordsData.forEach(function(record) {
 
@@ -103,6 +112,17 @@ function displayRecords() {
             record.time +
             "　" +
             record.text;
+
+        const button =
+            document.createElement("button");
+
+        button.textContent = "削除";
+
+        button.onclick = function() {
+            deleteRecord(record.id);
+        };
+
+        div.appendChild(button);
 
         records.appendChild(div);
 
