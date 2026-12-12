@@ -156,7 +156,9 @@ function loadRecordsRealtime() {
 
 
             recordsData.sort(function(a, b) {
-                return b.timestamp - a.timestamp;
+            
+                return b.time.localeCompare(a.time);
+            
             });
 
 
