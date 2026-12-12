@@ -142,7 +142,10 @@ function loadRecordsRealtime() {
 
             snapshot.forEach(function(doc) {
 
-                recordsData.push(doc.data());
+                recordsData.push({
+                    id: doc.id,
+                    ...doc.data()
+                });
 
             });
 
