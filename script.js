@@ -116,15 +116,35 @@ function filterRecords(type) {
     displayRecords();
 }
 
-function displayRecords() {
-
-    const records =
-        document.getElementById("records");
-
-    records.innerHTML = "";
-
-
-    recordsData.forEach(function(record) {
+    function displayRecords() {
+    
+        const records =
+            document.getElementById("records");
+    
+        records.innerHTML = "";
+    
+    
+    let filteredRecords = recordsData;
+    
+    if (currentFilter === "milk") {
+        filteredRecords = recordsData.filter(function(record) {
+            return record.text.includes("🍼");
+        });
+    }
+    
+    if (currentFilter === "pee") {
+        filteredRecords = recordsData.filter(function(record) {
+            return record.text.includes("💧");
+        });
+    }
+    
+    if (currentFilter === "poop") {
+        filteredRecords = recordsData.filter(function(record) {
+            return record.text.includes("💩");
+        });
+    }
+        
+    filteredRecords.forEach(function(record) {
 
         const div =
             document.createElement("div");
