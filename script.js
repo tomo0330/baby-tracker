@@ -200,7 +200,7 @@ function renderSummary() {
   const milk = list.filter(r => typeOf(r) === "milk");
   const total = milk.reduce((s,r) => s+milkAmount(r),0);
 
-  const diaper = list.filter(r => typeOf(r) === "diaper").length;
+  const diaper = list.filter(r => typeOf(r) === "diaper");
 
   const legacyPee = list.filter(r =>
     typeOf(r) === "diaper-legacy" &&
