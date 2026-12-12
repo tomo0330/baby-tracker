@@ -80,15 +80,6 @@ function openTimeModal() {
     modal.style.display = "flex";
 }
 
-function showTimePicker() {
-
-    const input =
-        document.getElementById("time-input");
-
-    input.style.display = "block";
-
-    input.focus();
-}
 
 function setCurrentTime() {
 
@@ -301,7 +292,6 @@ window.addPee = addPee;
 window.addPoop = addPoop;
 window.filterRecords = filterRecords;
 window.setCurrentTime = setCurrentTime;
-window.showTimePicker = showTimePicker;
 window.cancelTimeInput = cancelTimeInput;
 window.confirmTimeInput = confirmTimeInput;
 
