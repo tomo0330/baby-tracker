@@ -193,13 +193,13 @@ function updateDailySummary() {
   let poopCount = 0;
 
   dayRecords.forEach(record => {
-    if (record.text.includes("ミルク")) {
+    if (record.text.includes("🍼ミルク")) {
       milkCount++;
       const match = record.text.match(/(\d+(?:\.\d+)?)\s*ml/i);
       if (match) milkTotal += Number(match[1]);
-    } else if (record.text.includes("おしっこ")) {
+    } else if (record.text.includes("💧おしっこ")) {
       peeCount++;
-    } else if (record.text.includes("うんち")) {
+    } else if (record.text.includes("💩うんち")) {
       poopCount++;
     }
   });
