@@ -1,4 +1,3 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
   getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot
@@ -236,9 +235,11 @@ async function saveEdit(){
 async function removeRecord(id){if(!confirm("この記録を削除しますか？"))return;try{await deleteDoc(doc(db,"records",id));}catch(e){console.error(e);alert("削除できませんでした。");}}
 
 function weekDates(base){const [y,m,d]=base.split("-").map(Number);const date=new Date(y,m-1,d);date.setDate(date.getDate()-((date.getDay()+6)%7));return Array.from({length:7},(_,i)=>{const x=new Date(date);x.setDate(date.getDate()+i);return dateKey(x);});}
+
 function weeklyPrint(){
   const dates=weekDates(viewDate),dayNames=["月","火","水","木","金","土","日"];
   const byDay=dates.map(date=>recordsData.filter(r=>recordDate(r)===date).sort((a,b)=>timestamp(a)-timestamp(b)));
+
   const rows=Array.from({length:24},(_,hour)=>{
     const slotLabel=`${String(hour).padStart(2,"0")}:00`;
     const cells=byDay.map(list=>{
@@ -246,13 +247,16 @@ function weeklyPrint(){
       const feeding=[];
       const milkRecords=inSlot.filter(r=>typeOf(r)==="milk");
       const pumpingRecords=inSlot.filter(r=>typeOf(r)==="pumping");
+
       if(milkRecords.length) feeding.push(`M${escapeHtml(milkRecords.reduce((sum,r)=>sum+milkAmount(r),0))}`);
       if(pumpingRecords.length) feeding.push(`●${escapeHtml(pumpingRecords.reduce((sum,r)=>sum+Number(r.amount??0),0))}`);
       if(inSlot.some(r=>typeOf(r)==="nursing")) feeding.push("〇");
       if(inSlot.some(r=>typeOf(r)==="bath")) feeding.push("沐浴");
+
       const diaper=inSlot.filter(r=>typeOf(r)==="diaper");
       const legacy=inSlot.filter(r=>typeOf(r)==="diaper-legacy");
       let diaperText="";
+
       if(diaper.length){
         const urine=diaper.some(r=>r.urine==="＋")?"＋":"－";
         const stool=diaper.some(r=>r.stool==="＋")?"＋":"－";
@@ -264,10 +268,13 @@ function weeklyPrint(){
         const old=[pee?"尿＋":"",poop?"便＋":""].filter(Boolean);
         if(old.length)diaperText+=(diaperText?"<br>":"")+old.join(" ");
       }
+
       return `<td class="feeding-cell">${feeding.map(x=>`<span class="event">${x}</span>`).join("")}</td><td class="diaper-cell">${diaperText}</td>`;
     }).join("");
+
     return `<tr><th class="time">${slotLabel}</th>${cells}</tr>`;
   }).join("");
+
   const foot=byDay.map(list=>{
     const milk=list.filter(r=>typeOf(r)==="milk"),total=milk.reduce((sum,r)=>sum+milkAmount(r),0);
     const diaper=list.filter(r=>typeOf(r)==="diaper"),legacy=list.filter(r=>typeOf(r)==="diaper-legacy");
@@ -275,67 +282,124 @@ function weeklyPrint(){
     const stool=diaper.filter(r=>r.stool==="＋").length+legacy.filter(r=>String(r.text||"").includes("うんち")).length;
     return `<td class="totals" colspan="2">ミルク合計 ${total}ml<br>尿＋ ${urine}回／便＋ ${stool}回</td>`;
   }).join("");
-  win.document.write(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>週間記録表</title><style>
-  @page{size:A4 portrait;margin:7mm}
-  *{box-sizing:border-box}
-  body{font-family:Arial,'Meiryo',sans-serif;color:#222;margin:0}
-  h1{text-align:center;font-size:14pt;margin:0 0 1mm}
-  .period{text-align:center;font-size:8pt;margin-bottom:2mm}
 
-  table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6pt}
-  th,td{
-    border:1px solid #888;
-    padding:.2mm .25mm;
-    text-align:center;
-    vertical-align:middle;
-    height:4.35mm;
-    line-height:1.05;
-    overflow:hidden;
-  }
-  thead th{background:#e8eddf;height:6mm;font-size:6.5pt}
-  .time{width:11mm;background:#f2f2f2;font-size:6pt;font-weight:normal}
-  .subhead{height:5mm;font-size:5.5pt}
-
-  .feeding-cell,.diaper-cell{
-    width:auto;
-    white-space:normal;
-    vertical-align:middle;
+  const win=window.open("","_blank");
+  if(!win){
+    alert("ポップアップを許可してください。");
+    return;
   }
 
-  .feeding-cell{padding:.2mm}
+  win.document.write(`<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>週間記録表</title>
+<style>
+@page{size:A4 portrait;margin:7mm}
+*{box-sizing:border-box}
+body{font-family:Arial,'Meiryo',sans-serif;color:#222;margin:0}
+h1{text-align:center;font-size:14pt;margin:0 0 1mm}
+.period{text-align:center;font-size:8pt;margin-bottom:2mm}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6pt}
+th,td{
+  border:1px solid #888;
+  padding:.2mm .25mm;
+  text-align:center;
+  vertical-align:middle;
+  height:4.35mm;
+  line-height:1.05;
+  overflow:hidden;
+}
+thead th{background:#e8eddf;height:6mm;font-size:6.5pt}
+.time{width:11mm;background:#f2f2f2;font-size:6pt;font-weight:normal}
+.subhead{height:5mm;font-size:5.5pt}
+.feeding-cell,.diaper-cell{
+  width:auto;
+  white-space:normal;
+  vertical-align:middle;
+}
+.feeding-cell{padding:.2mm}
+.diaper-cell{font-size:5.2pt;line-height:1.1}
+.event{
+  display:block;
+  width:100%;
+  text-align:left;
+  font-size:5.7pt;
+  line-height:1.05;
+  margin:0;
+  padding:0;
+  font-weight:bold;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.totals{
+  height:14mm;
+  text-align:left;
+  padding:1mm;
+  font-size:5.7pt;
+  line-height:1.5;
+  background:#fafafa;
+}
+.footnote{font-size:5.5pt;margin-top:1.5mm;color:#555}
+</style>
+</head>
+<body>
+<h1>ささら記録　週間記録表</h1>
+<div class="period">${formatDate(dates[0])} 〜 ${formatDate(dates[6])}</div>
+<table>
+<thead>
+<tr>
+<th class="time" rowspan="2">時間</th>
+${dates.map((d,i)=>`<th colspan="2">${Number(d.slice(5,7))}/${Number(d.slice(8,10))}（${dayNames[i]}）</th>`).join("")}
+</tr>
+<tr>
+${dates.map(()=>`<th class="subhead">ミルク</th><th class="subhead">排泄</th>`).join("")}
+</tr>
+</thead>
+<tbody>
+${rows}
+<tr><th>1日合計</th>${foot}</tr>
+</tbody>
+</table>
+<div class="footnote">M＝ミルク量（ml）／●＝搾乳量（ml）／〇＝授乳／排泄は尿・便の結果。1時間ごとにミルク・搾乳量を合算して表示します。</div>
+<script>
+window.onload=()=>setTimeout(()=>window.print(),300);
+<\/script>
+</body>
+</html>`);
 
-  .diaper-cell{
-    font-size:5.2pt;
-    line-height:1.1;
-  }
+  win.document.close();
+}
 
-  .event{
-    display:block;
-    width:100%;
-    text-align:left;
-    font-size:5.7pt;
-    line-height:1.05;
-    margin:0;
-    padding:0;
-    font-weight:bold;
-    white-space:nowrap;
-    overflow:hidden;
-  }
+window.addMilk=addMilk;
+window.addDiaper=addDiaper;
+window.addBath=addBath;
+window.saveBath=saveBath;
+window.setDiaperStatus=setDiaperStatus;
+window.addNursing=()=>prepareTimeModal("nursing");
+window.addPumping=()=>prepareTimeModal("pumping");
+window.saveMilk=saveMilk;
+window.saveDiaper=saveDiaper;
+window.saveTimeRecord=saveTimeRecord;
+window.closeModal=closeModal;
+window.changeMonth=changeMonth;
+window.showToday=showToday;
+window.changeViewDate=changeViewDate;
+window.setFilter=setFilter;
+window.saveEdit=saveEdit;
 
-  .totals{
-    height:14mm;
-    text-align:left;
-    padding:1mm;
-    font-size:5.7pt;
-    line-height:1.5;
-    background:#fafafa;
-  }
-  .footnote{font-size:5.5pt;margin-top:1.5mm;color:#555}
-  </style></head><body><h1>ささら記録　週間記録表</h1><div class="period">${formatDate(dates[0])} 〜 ${formatDate(dates[6])}</div><table><thead><tr><th class="time" rowspan="2">時間</th>${dates.map((d,i)=>`<th colspan="2">${Number(d.slice(5,7))}/${Number(d.slice(8,10))}（${dayNames[i]}）</th>`).join("")}</tr><tr>${dates.map(()=>`<th class="subhead">ミルク</th><th class="subhead">排泄</th>`).join("")}</tr></thead><tbody>${rows}<tr><th>1日合計</th>${foot}</tr></tbody></table><div class="footnote">M＝ミルク量（ml）／●＝搾乳量（ml）／〇＝授乳／排泄は尿・便の結果。1時間ごとにミルク・搾乳量を合算して表示します。</div><script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script></body></html>`);
-
-window.addMilk=addMilk;window.addDiaper=addDiaper;window.addBath=addBath;window.saveBath=saveBath;window.setDiaperStatus=setDiaperStatus;window.addNursing=()=>prepareTimeModal("nursing");window.addPumping=()=>prepareTimeModal("pumping");window.saveMilk=saveMilk;window.saveDiaper=saveDiaper;window.saveTimeRecord=saveTimeRecord;window.closeModal=closeModal;window.changeMonth=changeMonth;window.showToday=showToday;window.changeViewDate=changeViewDate;window.setFilter=setFilter;window.saveEdit=saveEdit;
-el("view-date").value=viewDate;calendarMonth=new Date();calendarMonth.setDate(1);
+el("view-date").value=viewDate;
+calendarMonth=new Date();
+calendarMonth.setDate(1);
 el("weekly-report-button").addEventListener("click",weeklyPrint);
 updateScreen();
-onSnapshot(recordsRef,snapshot=>{recordsData=snapshot.docs.map(d=>({id:d.id,...d.data()}));updateScreen();},error=>{console.error(error);alert("記録を読み込めませんでした。");});
+
+onSnapshot(recordsRef,snapshot=>{
+  recordsData=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+  updateScreen();
+},error=>{
+  console.error(error);
+  alert("記録を読み込めませんでした。");
+});
+
 setInterval(renderLastMilk,60000);
