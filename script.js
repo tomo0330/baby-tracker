@@ -18,34 +18,37 @@ function weeklyPrint(){
         return hh===hour;
       });
 
-      const milk=inHour
-        .filter(r=>typeOf(r)==="milk")
-        .reduce((sum,r)=>sum+milkAmount(r),0);
+      const milkRecords=inHour.filter(r=>typeOf(r)==="milk");
+      const pumpingRecords=inHour.filter(r=>typeOf(r)==="pumping");
 
-      const pumping=inHour
-        .filter(r=>typeOf(r)==="pumping")
-        .reduce((sum,r)=>sum+Number(r.amount??0),0);
+      const milkTotal=milkRecords.reduce(
+        (sum,r)=>sum+milkAmount(r),0
+      );
 
-      const hasNursing=inHour.some(r=>typeOf(r)==="nursing");
-
-      const hasBath=inHour.some(r=>
-        typeOf(r)==="bath" ||
-        String(r.text||"").includes("沐浴") ||
-        String(r.kind||"").includes("沐浴")
+      const pumpingTotal=pumpingRecords.reduce(
+        (sum,r)=>sum+Number(r.amount??0),0
       );
 
       const feeding=[];
 
-      if(inHour.some(r=>typeOf(r)==="milk")){
-        feeding.push(`M${escapeHtml(milk)}`);
+      if(milkRecords.length){
+        feeding.push(`M${escapeHtml(milkTotal)}`);
       }
 
-      if(inHour.some(r=>typeOf(r)==="pumping")){
-        feeding.push(`●${escapeHtml(pumping)}`);
+      if(pumpingRecords.length){
+        feeding.push(`●${escapeHtml(pumpingTotal)}`);
       }
 
-      if(hasNursing) feeding.push("〇");
-      if(hasBath) feeding.push("沐浴");
+      if(inHour.some(r=>typeOf(r)==="nursing")){
+        feeding.push("〇");
+      }
+
+      if(inHour.some(r=>
+        typeOf(r)==="bath" ||
+        String(r.text||"").includes("沐浴")
+      )){
+        feeding.push("沐浴");
+      }
 
       const diaper=inHour.filter(r=>typeOf(r)==="diaper");
       const legacy=inHour.filter(r=>typeOf(r)==="diaper-legacy");
@@ -126,27 +129,10 @@ function weeklyPrint(){
 <style>
 @page{size:A4 portrait;margin:7mm}
 *{box-sizing:border-box}
-body{
-  font-family:Arial,'Meiryo',sans-serif;
-  color:#222;
-  margin:0
-}
-h1{
-  text-align:center;
-  font-size:14pt;
-  margin:0 0 1mm
-}
-.period{
-  text-align:center;
-  font-size:8pt;
-  margin-bottom:2mm
-}
-table{
-  width:100%;
-  border-collapse:collapse;
-  table-layout:fixed;
-  font-size:6pt
-}
+body{font-family:Arial,'Meiryo',sans-serif;color:#222;margin:0}
+h1{text-align:center;font-size:14pt;margin:0 0 1mm}
+.period{text-align:center;font-size:8pt;margin-bottom:2mm}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6pt}
 th,td{
   border:1px solid #888;
   padding:.2mm .25mm;
@@ -156,36 +142,12 @@ th,td{
   line-height:1.05;
   overflow:hidden
 }
-thead th{
-  background:#e8eddf;
-  height:6mm;
-  font-size:6.5pt
-}
-.time{
-  width:11mm;
-  background:#f2f2f2;
-  font-size:6pt;
-  font-weight:normal
-}
-.subhead{
-  height:5mm;
-  font-size:5.5pt
-}
-.feeding-cell,.diaper-cell{
-  width:auto;
-  white-space:nowrap
-}
-.diaper-cell{
-  font-size:5.2pt;
-  line-height:1.1
-}
-.event{
-  display:inline-block;
-  font-size:5.7pt;
-  line-height:1.05;
-  margin:0 .15mm;
-  font-weight:bold
-}
+thead th{background:#e8eddf;height:6mm;font-size:6.5pt}
+.time{width:11mm;background:#f2f2f2;font-size:6pt;font-weight:normal}
+.subhead{height:5mm;font-size:5.5pt}
+.feeding-cell,.diaper-cell{width:auto;white-space:nowrap}
+.diaper-cell{font-size:5.2pt;line-height:1.1}
+.event{display:inline-block;font-size:5.7pt;line-height:1.05;font-weight:bold}
 .totals{
   height:14mm;
   text-align:left;
@@ -194,11 +156,7 @@ thead th{
   line-height:1.5;
   background:#fafafa
 }
-.footnote{
-  font-size:5.5pt;
-  margin-top:1.5mm;
-  color:#555
-}
+.footnote{font-size:5.5pt;margin-top:1.5mm;color:#555}
 </style>
 </head>
 <body>
@@ -211,16 +169,14 @@ ${formatDate(dates[0])} 〜 ${formatDate(dates[6])}
 <tr>
 <th class="time" rowspan="2">時間</th>
 ${dates.map((d,i)=>`
-  <th colspan="2">
-    ${Number(d.slice(5,7))}/${Number(d.slice(8,10))}（${dayNames[i]}）
-  </th>
-`).join("")}
+<th colspan="2">
+${Number(d.slice(5,7))}/${Number(d.slice(8,10))}（${dayNames[i]}）
+</th>`).join("")}
 </tr>
 <tr>
 ${dates.map(()=>`
-  <th class="subhead">ミルク・授乳等</th>
-  <th class="subhead">排泄</th>
-`).join("")}
+<th class="subhead">ミルク・授乳等</th>
+<th class="subhead">排泄</th>`).join("")}
 </tr>
 </thead>
 <tbody>
