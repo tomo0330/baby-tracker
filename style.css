@@ -1,14 +1,9 @@
-@@ -1,269 +1,357 @@
+
 * {
   box-sizing: border-box;
 }
 
 body {
-    font-family: sans-serif;
-    margin: 0;
-    padding: 20px;
-    background: #f7f7f7;
-    color: #333;
   font-family: sans-serif;
   margin: 0;
   padding: 16px;
@@ -21,329 +16,243 @@ header {
   margin-bottom: 20px;
 }
 
-h1 {
-    text-align: center;
+header h1 {
   margin: 8px 0;
-  color: #555;
+  font-size: 26px;
+  color: #40566e;
 }
 
-h2 {
-    margin-top: 28px;
-    font-size: 20px;
-  font-size: 18px;
-  margin: 0 0 15px;
-}
-
-/* カレンダー */
 main {
-  max-width: 600px;
+  width: 100%;
+  max-width: 700px;
   margin: 0 auto;
 }
 
-.calendar {
-    background: white;
-    padding: 15px;
-    border-radius: 15px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-.panel {
-  background: white;
-  border-radius: 14px;
-  padding: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.calendar-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
 /* 記録ボタン */
 .record-buttons {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin-bottom: 16px;
 }
 
-.calendar-header h3 {
-    margin: 0;
-    font-size: 20px;
 .record-buttons button {
-  border: none;
+  min-height: 58px;
+  padding: 12px 8px;
+  border: 0;
   border-radius: 12px;
-  padding: 17px 5px;
-  font-size: 15px;
+  background: #fff;
+  color: #333;
+  font-size: 16px;
   font-weight: bold;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
   cursor: pointer;
 }
 
-.calendar-weekdays,
-.calendar-days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
-.milk-button {
-  background: #fff0c9;
-  color: #8a641c;
+.record-buttons button:active {
+  transform: scale(0.98);
 }
 
-.calendar-weekdays div {
-    text-align: center;
-    padding: 8px 0;
-    font-size: 13px;
-    color: #777;
-    font-weight: bold;
-.pee-button {
-  background: #dff3ff;
-  color: #347da3;
+.record-buttons .milk-button {
+  background: #fff1df;
 }
 
-.calendar-day {
-    min-width: 0;
-    min-height: 53px;
-    padding: 5px 0;
-    margin: 0;
-    border: 1px solid transparent;
-    border-radius: 9px;
-    background: #f7f8fa;
-    box-shadow: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    font-size: 15px;
-.poop-button {
-  background: #f5e5d8;
-  color: #8b5b3c;
+.record-buttons .pee-button {
+  background: #e8f4ff;
 }
 
-.calendar-day.selected {
-    background: #dceeff;
-    border-color: #5b9edb;
-    color: #1769aa;
-    font-weight: bold;
-/* 今日の集計 */
+/* 共通パネル */
+.panel {
+  background: white;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.panel h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  color: #40566e;
+}
+
+/* 集計 */
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.calendar-day.today {
-    border-color: #8ab8e0;
-.summary-item {
-  background: #f8f8f8;
+.summary-item,
+.summary-card {
+  background: #f5f7fa;
   border-radius: 10px;
-  padding: 12px 5px;
+  padding: 12px;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
 }
 
-.calendar-day.selected.today {
-    background: #dceeff;
-.summary-item span {
+.summary-item .label,
+.summary-card .label {
+  display: block;
   font-size: 13px;
+  color: #777;
 }
 
-.calendar-empty {
-    min-height: 53px;
-.summary-item strong {
-  font-size: 18px;
+.summary-item .value,
+.summary-card .value {
+  display: block;
+  margin-top: 5px;
+  font-size: 21px;
+  font-weight: bold;
+  color: #40566e;
 }
 
-.calendar-markers {
-    display: flex;
-    justify-content: center;
-    gap: 3px;
-    height: 6px;
-.summary-item small {
-  color: #888;
-}
-
-.marker {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
 /* 前回のミルク */
 .milk-status {
   text-align: center;
-  background: #fff9e9;
 }
 
-.milk-marker {
-    background: #e8a64b;
 .last-milk-time {
-  font-size: 21px;
+  font-size: 17px;
   font-weight: bold;
-  color: #87652a;
-  margin: 10px 0 18px;
+  margin: 8px 0 14px;
 }
 
-.pee-marker {
-    background: #58a7dc;
 .elapsed-label {
-  color: #777;
   font-size: 13px;
+  color: #777;
 }
 
-.poop-marker {
-    background: #d97979;
 .milk-elapsed {
+  margin-top: 5px;
   font-size: 28px;
   font-weight: bold;
-  color: #d18c31;
-  margin-top: 7px;
+  color: #486b91;
 }
 
-.calendar-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 15px;
-    font-size: 12px;
-    color: #666;
 /* カレンダー */
 .calendar-header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin-bottom: 15px;
+  align-items: center;
+  margin-bottom: 14px;
 }
 
-.calendar-footer {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 15px;
-    padding-top: 12px;
-    border-top: 1px solid #eee;
 .calendar-header h2 {
   margin: 0;
+  font-size: 19px;
 }
 
-.calendar-footer input {
-    min-width: 0;
-    flex: 1;
 .calendar-header button {
-  border: none;
-  background: #eee;
-  border-radius: 8px;
   width: 38px;
-  height: 35px;
-  font-size: 24px;
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: #edf2f7;
+  color: #40566e;
+  font-size: 25px;
   cursor: pointer;
 }
 
-/* ボタン */
 .calendar-weekdays,
 .calendar-days {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
   text-align: center;
 }
 
-button {
-    padding: 10px 14px;
-    margin: 4px;
-    border: none;
-    border-radius: 8px;
-    background: white;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
-    cursor: pointer;
-    font-size: 14px;
-.calendar-weekdays div {
-  padding: 8px 0;
-  color: #888;
+.calendar-weekdays {
+  margin-bottom: 6px;
   font-size: 13px;
+  font-weight: bold;
+  color: #777;
 }
 
-button:active {
-    transform: scale(0.97);
-.calendar-day {
-  position: relative;
-  min-height: 48px;
-  margin: 2px;
-  border: none;
-  border-radius: 9px;
-  background: #f7f7f7;
+.calendar-weekdays div:first-child {
+  color: #d66b6b;
+}
+
+.calendar-weekdays div:last-child {
+  color: #6089bd;
+}
+
+.calendar-days > div,
+.calendar-days button {
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #333;
   font-size: 14px;
   cursor: pointer;
 }
 
-.record-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-.calendar-day.today {
-  border: 1px solid #e2a84e;
+.calendar-days button:hover {
+  background: #edf2f7;
 }
 
-.filter-buttons {
-    display: flex;
-    flex-wrap: wrap;
-.calendar-day.selected {
-  background: #f6dcae;
-  font-weight: bold;
+.calendar-days .selected,
+.calendar-days .active {
+  background: #486b91;
+  color: white;
 }
 
-/* 集計 */
-.calendar-markers {
-  display: flex;
-  justify-content: center;
-  gap: 3px;
-  position: absolute;
-  bottom: 5px;
-  left: 0;
-  right: 0;
+.calendar-days .today {
+  outline: 2px solid #8ba9c8;
 }
 
-#daily-summary {
-    background: white;
-    padding: 15px;
-    border-radius: 12px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-.calendar-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-}
-
-#daily-summary p {
-    margin: 12px 0;
-    font-size: 17px;
-.milk-dot {
-  background: #e5a62d;
-}
-
-.pee-dot {
-  background: #55a8d6;
-}
-
-.poop-dot {
-  background: #9a704d;
+.calendar-days .other-month {
+  color: #bbb;
 }
 
 .date-controls {
   display: flex;
   gap: 8px;
-  margin-top: 15px;
+  margin-top: 14px;
 }
 
 .date-controls input {
   flex: 1;
   min-width: 0;
+  padding: 10px;
+  border: 1px solid #ccd3da;
+  border-radius: 8px;
+  font-size: 15px;
 }
 
 .date-controls button {
-  border: none;
-  background: #eee;
+  padding: 10px 14px;
+  border: 0;
   border-radius: 8px;
-  padding: 8px 12px;
+  background: #486b91;
+  color: white;
+  cursor: pointer;
+}
+
+/* 週間記録表 */
+.weekly-report-area {
+  margin-top: 14px;
+}
+
+.weekly-report-button {
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #486b91;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.weekly-report-area p {
+  margin: 8px 0 0;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 /* 記録一覧 */
@@ -351,228 +260,184 @@ button:active {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
-#records {
-    margin-top: 15px;
 .filter-buttons button {
-  border: none;
+  padding: 8px 12px;
+  border: 1px solid #d4dbe2;
   border-radius: 20px;
-  background: #eee;
-  padding: 8px 13px;
+  background: #f5f7fa;
+  color: #40566e;
+  font-size: 13px;
   cursor: pointer;
 }
 
+.filter-buttons button.active,
+.filter-buttons button.selected {
+  background: #486b91;
+  border-color: #486b91;
+  color: white;
+}
+
 .record-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    background: white;
-    padding: 12px;
-    margin-bottom: 8px;
-    border-radius: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 13px 4px;
+  padding: 12px 4px;
   border-bottom: 1px solid #eee;
 }
 
-.record-item button {
-    color: #d9534f;
-    flex-shrink: 0;
+.record-item:last-child {
+  border-bottom: 0;
+}
+
 .record-info {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.6;
+}
+
+.record-actions {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
 }
 
-/* モーダル */
-.record-info strong {
-  font-size: 14px;
-}
-
-.record-info span {
-  font-size: 14px;
-}
-
-.delete-button {
-  border: none;
-  background: #f8e5e5;
-  color: #bd5555;
-  border-radius: 7px;
-  padding: 7px 12px;
+.edit-button {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #e8f1ff;
+  color: #24558c;
   cursor: pointer;
 }
 
-.empty-message {
-  color: #999;
-  text-align: center;
-  padding: 20px 0;
+.delete-button {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #fff0f0;
+  color: #b34c4c;
+  cursor: pointer;
 }
 
 /* モーダル */
 .modal {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0,0,0,0.5);
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 100;
-  background: rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
   align-items: center;
   justify-content: center;
-  padding: 15px;
+  padding: 16px;
 }
 
 .modal-content {
-    background: white;
-    padding: 20px;
-    border-radius: 10px;
-    text-align: center;
-    width: 85%;
-    max-width: 350px;
-  width: 100%;
-  max-width: 380px;
+  width: min(100%, 420px);
+  max-height: 90vh;
+  overflow: auto;
   background: white;
-  border-radius: 15px;
-  padding: 22px;
+  border-radius: 14px;
+  padding: 20px;
+  text-align: left;
 }
 
-.modal-content input {
-    box-sizing: border-box;
-    max-width: 100%;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font-size: 16px;
 .modal-content h2 {
-  margin-bottom: 20px;
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 19px;
+  color: #40566e;
 }
 
-.modal-content p {
-    margin-bottom: 8px;
 .modal-content label {
   display: block;
+  margin: 12px 0 5px;
   font-size: 14px;
-  margin: 12px 0 6px;
 }
 
-/* スマホ */
-.modal-content input {
+.modal-content input,
+.modal-content select {
   width: 100%;
-  padding: 12px;
-  border: 1px solid #ddd;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #ccc;
   border-radius: 8px;
   font-size: 16px;
 }
 
-@media (max-width: 480px) {
-    body {
-        padding: 12px;
-    }
 .modal-buttons {
   display: flex;
-  gap: 10px;
-  margin-top: 22px;
+  gap: 8px;
+  margin-top: 18px;
 }
 
-    .calendar {
-        padding: 10px;
-    }
 .modal-buttons button {
   flex: 1;
-  border: none;
+  padding: 11px;
+  border: 0;
   border-radius: 8px;
-  padding: 12px;
-  background: #eee;
   cursor: pointer;
 }
 
-    .calendar-day {
-        min-height: 45px;
-        font-size: 14px;
-    }
-.modal-buttons .save-button {
-  background: #e9c27e;
-  color: #fff;
+.save-button {
+  background: #486b91;
+  color: white;
+}
+
+/* 尿・便の選択 */
+.choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.choice-grid button {
+  padding: 12px 6px;
+  border: 1px solid #cbd2da;
+  border-radius: 9px;
+  background: #f5f7fa;
+  color: #333;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.choice-grid button.selected {
+  background: #486b91;
+  color: white;
+  border-color: #486b91;
   font-weight: bold;
 }
 
-    .calendar-empty {
-        min-height: 45px;
-    }
-@media (max-width: 400px) {
+/* スマホ */
+@media (max-width: 420px) {
   body {
-    padding: 10px;
+    padding: 12px;
   }
 
-    .calendar-legend {
-        gap: 8px;
-        font-size: 11px;
-    }
+  header h1 {
+    font-size: 23px;
+  }
+
   .panel {
-    padding: 14px;
+    padding: 13px;
   }
 
-    .record-item {
-        font-size: 14px;
-    }
+  .record-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .record-buttons button {
+    min-height: 55px;
+    font-size: 15px;
+  }
+
+  .calendar-days > div,
+  .calendar-days button {
+    min-height: 38px;
     font-size: 13px;
-  }
-
-  .summary-item strong {
-    font-size: 16px;
-  }
-}
-
-/* =========================
- 週間記録表：縦並び修正
-========================= */
-
-.weekly-cell,
-.weekly-records,
-.hour-records {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.weekly-cell span,
-.weekly-records span,
-.hour-records span {
-  display: block;
-  white-space: nowrap;
-  line-height: 1.4;
-}
-
-/* 印刷時も縦並び */
-@media print {
-  .weekly-cell,
-  .weekly-records,
-  .hour-records {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-  }
-
-  .weekly-cell span,
-  .weekly-records span,
-  .hour-records span {
-    display: block !important;
-    white-space: nowrap !important;
   }
 }
