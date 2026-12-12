@@ -70,22 +70,13 @@ function addPoop() {
 }
 
 
-async function addRecord(text) {
-
-    const now = new Date();
-
-    const time =
-        String(now.getHours()).padStart(2, "0") +
-        ":" +
-        String(now.getMinutes()).padStart(2, "0");
-
+async function addRecord(text, time) {
 
     const record = {
         time: time,
         text: text,
         timestamp: Date.now()
     };
-
 
     try {
 
