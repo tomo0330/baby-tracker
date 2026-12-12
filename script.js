@@ -1,6 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
-    getFirestore
+    getFirestore,
+    collection,
+    addDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -36,7 +38,7 @@ function addPoop() {
     addRecord("💩 うんち");
 }
 
-function addRecord(text) {
+async function addRecord(text) {
     const now = new Date();
 
     const time =
@@ -50,12 +52,14 @@ function addRecord(text) {
     };
 
     recordsData.unshift(record);
-
+    
     localStorage.setItem(
         "babyRecords",
         JSON.stringify(recordsData)
     );
-
+    
+    await addDoc(collection(db, "records"), record);
+    
     displayRecords();
 }
 
