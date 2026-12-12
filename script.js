@@ -31,17 +31,39 @@ let pendingText = "";
 
 function addMilk() {
 
-    const amount = prompt("ミルクは何ml？");
+    const modal =
+        document.getElementById("milk-modal");
 
-    if (amount === null || amount === "") {
-        return;
+    const amountInput =
+        document.getElementById("milk-amount");
+
+    const timeInput =
+        document.getElementById("milk-time");
+
+    // 前回のミルク量を取得
+    const lastAmount =
+        localStorage.getItem("lastMilkAmount");
+
+    if (lastAmount) {
+        amountInput.value = lastAmount;
+    } else {
+        amountInput.value = 80;
     }
 
-    pendingText = "🍼 ミルク " + amount + "ml";
+    // 現在時刻を自動入力
+    const now = new Date();
 
-    openTimeModal();
+    const hours =
+        String(now.getHours()).padStart(2, "0");
+
+    const minutes =
+        String(now.getMinutes()).padStart(2, "0");
+
+    timeInput.value =
+        hours + ":" + minutes;
+
+    modal.style.display = "flex";
 }
-
 
 function addPee() {
 
