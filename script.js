@@ -154,6 +154,8 @@ loadRecordsRealtime();
 
 function resetCache() {
     localStorage.clear();
+    console.log("キャッシュリセット実行");
+    alert("キャッシュを削除しました");
     location.reload();
 }
 
