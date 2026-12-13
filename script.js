@@ -264,34 +264,45 @@ function renderSummary() {
 function renderLastMilk() {
   const list = recordsData
     .filter(r => typeOf(r) === "milk")
-    .sort((a, b) => {
-      const dateA = new Date(`${a.date}T${a.time}:00`).getTime();
-      const dateB = new Date(`${b.date}T${b.time}:00`).getTime();
-      return dateB - dateA;
-    });
+    .sort((a, b) => timestamp(b) - timestamp(a));
 
   const timeArea = document.getElementById("last-milk-time");
   const elapsedArea = document.getElementById("milk-elapsed");
   const nextTimeArea = document.getElementById("next-milk-time");
   const nextMemberArea = document.getElementById("next-milk-member");
 
+  // 「次の担当をする」ボタンを用意
+  let button = document.getElementById("next-duty-button");
+
+  if (!button) {
+    button = document.createElement("button");
+    button.id = "next-duty-button";
+    button.className = "save-button";
+    button.textContent = "次の担当をする";
+    button.style.marginTop = "8px";
+    nextMemberArea.insertAdjacentElement("afterend", button);
+  }
+
   if (!list.length) {
     timeArea.textContent = "記録はありません";
     elapsedArea.textContent = "--";
     nextTimeArea.textContent = "--:--";
     nextMemberArea.textContent = "担当：未設定";
+    button.style.display = "none";
     return;
   }
 
+  button.style.display = "inline-block";
+
   const lastMilk = list[0];
-  const lastTime = new Date(`${lastMilk.date}T${lastMilk.time}:00`);
+  const lastTime = new Date(`${recordDate(lastMilk)}T${lastMilk.time || "00:00"}:00`);
   const now = new Date();
 
   const elapsed = Math.max(0, Math.floor((now - lastTime) / 60000));
   const hours = Math.floor(elapsed / 60);
   const minutes = elapsed % 60;
 
-  timeArea.textContent = `${lastMilk.date} ${lastMilk.time}`;
+  timeArea.textContent = `${recordDate(lastMilk)} ${lastMilk.time}`;
   elapsedArea.textContent = `${hours}時間${minutes}分`;
 
   const interval = Number(familySettings?.intervalHours) || 3;
@@ -302,17 +313,45 @@ function renderLastMilk() {
 
   const nextHour = String(nextTime.getHours()).padStart(2, "0");
   const memberId = familySettings.schedule?.[nextHour];
-  
-  console.log("次回予定の時間:", nextHour);
-  console.log("次回予定の担当ID:", memberId);
-  console.log("家族設定:", familySettings);
-  
   const member = familySettings.members?.find(m => m.id === memberId);
 
   nextMemberArea.textContent = member
     ? `担当：${member.name}`
     : "担当：未設定";
+
+  // ボタンを押したら、このスマホの使用者を次回担当に設定
+  button.onclick = async () => {
+    const myMember = familySettings.members.find(
+      m => m.id === currentMemberId
+    );
+
+    if (!myMember) {
+      alert("家族設定で、このスマホの使用者を選択してください。");
+      return;
+    }
+
+    try {
+      await updateDoc(familyRef, {
+        [`schedule.${nextHour}`]: currentMemberId
+      });
+
+      familySettings.schedule = {
+        ...familySettings.schedule,
+        [nextHour]: currentMemberId
+      };
+
+      renderDutySchedule();
+      renderLastMilk();
+
+      alert(`${myMember.name}さんを次回の担当に設定しました！`);
+
+    } catch (error) {
+      console.error(error);
+      alert("担当表を更新できませんでした。");
+    }
+  };
 }
+
 
 /* 記録一覧 */
 
