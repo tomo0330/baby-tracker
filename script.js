@@ -226,7 +226,7 @@ function renderSummary() {
     <div class="summary-item">
       <span>🍼 ミルク</span>
       <strong>${total} ml</strong>
-      <small>${milk.length + pumpingRecords.length}回</small>
+      <small>${milk.length}回</small>
     </div>
 
     <div class="summary-item">
