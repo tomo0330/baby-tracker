@@ -858,14 +858,6 @@ function weeklyPrint() {
       
       if (milkTotal > 0) feeding.push(`M${milkTotal}`);
       if (pumpingTotal > 0) feeding.push(`●${pumpingTotal}`);
-      
-      if (milkRecords.length) {
-        const total = milkRecords.reduce((sum,r) =>
-          sum + (typeOf(r) === "milk" ? milkAmount(r) : Number(r.amount ?? 0)), 0
-        );
-      
-        feeding.push(`M${escapeHtml(total)}`);
-      }
 
       if (inSlot.some(r => typeOf(r) === "nursing")) {
         feeding.push("〇");
