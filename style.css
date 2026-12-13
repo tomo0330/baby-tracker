@@ -465,6 +465,40 @@ main {
   font-size: 20px;
 }
 
+
+#family-panel {
+  margin-top: 16px;
+}
+
+#family-panel .family-member {
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#family-panel input,
+#family-panel select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+#family-panel button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: #4b91d1;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+
 .summary-item small {
   font-size: 12px;
 }
