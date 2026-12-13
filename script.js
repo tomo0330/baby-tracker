@@ -847,9 +847,17 @@ function weeklyPrint() {
 
       const feeding = [];
 
-      const milkRecords = inSlot.filter(r =>
-        typeOf(r) === "milk" || typeOf(r) === "pumping"
-      );
+      // ミルクと搾乳を別々に集計
+      const milkTotal = inSlot
+        .filter(r => typeOf(r) === "milk")
+        .reduce((s, r) => s + milkAmount(r), 0);
+      
+      const pumpingTotal = inSlot
+        .filter(r => typeOf(r) === "pumping")
+        .reduce((s, r) => s + Number(r.amount ?? 0), 0);
+      
+      if (milkTotal > 0) feeding.push(`M${milkTotal}`);
+      if (pumpingTotal > 0) feeding.push(`●${pumpingTotal}`);
       
       if (milkRecords.length) {
         const total = milkRecords.reduce((sum,r) =>
