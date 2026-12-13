@@ -1133,8 +1133,18 @@ function renderDutySchedule() {
   const name1 = member1?.name || "パパ";
   const name2 = member2?.name || "ママ";
 
-  document.querySelectorAll("#duty-schedule .duty-row select").forEach((select, index) => {
-    const hour = String(index).padStart(2, "0");
+  const rows = [...document.querySelectorAll("#duty-schedule .duty-row")];
+
+  // 最初に元の時間を固定する
+  rows.forEach((row, index) => {
+    if (row.dataset.hour === undefined) {
+      row.dataset.hour = String(index).padStart(2, "0");
+    }
+  });
+
+  rows.forEach(row => {
+    const select = row.querySelector("select");
+    const hour = row.dataset.hour;
 
     select.innerHTML = `
       <option value="">担当なし</option>
