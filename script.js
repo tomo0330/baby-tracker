@@ -260,34 +260,51 @@ function renderSummary() {
 /* 前回のミルク */
 
 function renderLastMilk() {
-  const milk = recordsData
+  const list = recordsData
     .filter(r => typeOf(r) === "milk")
-    .sort((a,b) => timestamp(a)-timestamp(b));
+    .sort((a, b) => {
+      const dateA = new Date(`${a.date}T${a.time}:00`).getTime();
+      const dateB = new Date(`${b.date}T${b.time}:00`).getTime();
+      return dateB - dateA;
+    });
 
-  const last = milk[milk.length-1];
+  const timeArea = document.getElementById("last-milk-time");
+  const elapsedArea = document.getElementById("milk-elapsed");
+  const nextTimeArea = document.getElementById("next-milk-time");
+  const nextMemberArea = document.getElementById("next-milk-member");
 
-  if (!last) {
-    el("last-milk-time").textContent = "記録はありません";
-    el("milk-elapsed").textContent = "--";
+  if (!list.length) {
+    timeArea.textContent = "記録はありません";
+    elapsedArea.textContent = "--";
+    nextTimeArea.textContent = "--:--";
+    nextMemberArea.textContent = "担当：未設定";
     return;
   }
 
-  el("last-milk-time").textContent =
-    `${formatDate(recordDate(last))} ${last.time || "--:--"}`;
+  const lastMilk = list[0];
+  const lastTime = new Date(`${lastMilk.date}T${lastMilk.time}:00`);
+  const now = new Date();
 
-  const mins = Math.max(
-    0,
-    Math.floor((Date.now()-timestamp(last))/60000)
-  );
+  const elapsed = Math.max(0, Math.floor((now - lastTime) / 60000));
+  const hours = Math.floor(elapsed / 60);
+  const minutes = elapsed % 60;
 
-  const days = Math.floor(mins/1440);
-  const hours = Math.floor(mins%1440/60);
-  const rest = mins%60;
+  timeArea.textContent = `${lastMilk.date} ${lastMilk.time}`;
+  elapsedArea.textContent = `${hours}時間${minutes}分`;
 
-  el("milk-elapsed").textContent =
-    days
-      ? `${days}日 ${hours}時間 ${rest}分`
-      : `${hours}時間 ${rest}分`;
+  const interval = Number(familySettings?.intervalHours) || 3;
+  const nextTime = new Date(lastTime.getTime() + interval * 60 * 60 * 1000);
+
+  nextTimeArea.textContent =
+    `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
+
+  const nextHour = String(nextTime.getHours()).padStart(2, "0");
+  const memberId = familySettings?.schedule?.[nextHour];
+  const member = familySettings?.members?.find(m => m.id === memberId);
+
+  nextMemberArea.textContent = member
+    ? `担当：${member.name}`
+    : "担当：未設定";
 }
 
 /* 記録一覧 */
