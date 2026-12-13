@@ -198,7 +198,11 @@ function renderSummary() {
   const list = sortedForDate(viewDate);
 
   const milk = list.filter(r => typeOf(r) === "milk");
-  const total = milk.reduce((s,r) => s+milkAmount(r),0);
+  const pumpingRecords = list.filter(r => typeOf(r) === "pumping");
+  
+  const total =
+    milk.reduce((s,r) => s+milkAmount(r),0) +
+    pumpingRecords.reduce((s,r) => s+Number(r.amount ?? 0),0);
 
   const diaper = list.filter(r => typeOf(r) === "diaper");
 
@@ -842,17 +846,16 @@ function weeklyPrint() {
 
       const feeding = [];
 
-      const milkRecords = inSlot.filter(r => typeOf(r) === "milk");
-      const pumpingRecords = inSlot.filter(r => typeOf(r) === "pumping");
-
+      const milkRecords = inSlot.filter(r =>
+        typeOf(r) === "milk" || typeOf(r) === "pumping"
+      );
+      
       if (milkRecords.length) {
-        const total = milkRecords.reduce((sum,r) => sum+milkAmount(r),0);
+        const total = milkRecords.reduce((sum,r) =>
+          sum + (typeOf(r) === "milk" ? milkAmount(r) : Number(r.amount ?? 0)), 0
+        );
+      
         feeding.push(`M${escapeHtml(total)}`);
-      }
-
-      if (pumpingRecords.length) {
-        const total = pumpingRecords.reduce((sum,r) => sum+Number(r.amount ?? 0),0);
-        feeding.push(`●${escapeHtml(total)}`);
       }
 
       if (inSlot.some(r => typeOf(r) === "nursing")) {
@@ -906,8 +909,13 @@ function weeklyPrint() {
   }).join("");
 
   const foot = byDay.map(list => {
-    const milk = list.filter(r => typeOf(r) === "milk");
-    const total = milk.reduce((sum,r) => sum+milkAmount(r),0);
+  const milk = list.filter(r =>
+    typeOf(r) === "milk" || typeOf(r) === "pumping"
+  );
+  
+  const total = milk.reduce((sum,r) =>
+    sum + (typeOf(r) === "milk" ? milkAmount(r) : Number(r.amount ?? 0)), 0
+  );
 
     const diaper = list.filter(r => typeOf(r) === "diaper");
     const legacy = list.filter(r => typeOf(r) === "diaper-legacy");
