@@ -192,6 +192,7 @@ function changeViewDate() {
   updateScreen();
 }
 
+
 /* 日別集計 */
 
 function renderSummary() {
@@ -199,10 +200,11 @@ function renderSummary() {
 
   const milk = list.filter(r => typeOf(r) === "milk");
   const pumpingRecords = list.filter(r => typeOf(r) === "pumping");
-  
+
+  // ミルクと、与えた搾乳分を合算
   const total =
-    milk.reduce((s,r) => s+milkAmount(r),0) +
-    pumpingRecords.reduce((s,r) => s+Number(r.amount ?? 0),0);
+    milk.reduce((s, r) => s + milkAmount(r), 0) +
+    pumpingRecords.reduce((s, r) => s + Number(r.amount ?? 0), 0);
 
   const diaper = list.filter(r => typeOf(r) === "diaper");
 
@@ -218,9 +220,6 @@ function renderSummary() {
 
   const nursing = list.filter(r => typeOf(r) === "nursing").length;
 
-  const pumpingRecords = list.filter(r => typeOf(r) === "pumping");
-  const pumpingTotal = pumpingRecords.reduce((s,r) => s+Number(r.amount ?? 0),0);
-
   el("summary-title").textContent =
     viewDate === getTodayKey()
       ? "今日の集計"
@@ -230,18 +229,18 @@ function renderSummary() {
     <div class="summary-item">
       <span>🍼 ミルク</span>
       <strong>${total} ml</strong>
-      <small>${milk.length}回</small>
+      <small>${milk.length + pumpingRecords.length}回</small>
     </div>
 
-<div class="summary-item">
-  <span>💧 尿</span>
-  <strong>${diaper.filter(r => r.urine === "＋" || r.urine === "+").length + legacyPee}回</strong>
-</div>
+    <div class="summary-item">
+      <span>💧 尿</span>
+      <strong>${diaper.filter(r => r.urine === "＋" || r.urine === "+").length + legacyPee}回</strong>
+    </div>
 
-<div class="summary-item">
-  <span>💩 便</span>
-  <strong>${diaper.filter(r => r.stool === "＋" || r.stool === "+").length + legacyPoop}回</strong>
-</div>
+    <div class="summary-item">
+      <span>💩 便</span>
+      <strong>${diaper.filter(r => r.stool === "＋" || r.stool === "+").length + legacyPoop}回</strong>
+    </div>
 
     <div class="summary-item">
       <span>🤱 授乳</span>
@@ -250,16 +249,18 @@ function renderSummary() {
 
     <div class="summary-item">
       <span>🥛 搾乳</span>
-      <strong>${pumpingTotal} ml</strong>
+      <strong>${pumpingRecords.reduce((s, r) => s + Number(r.amount ?? 0), 0)} ml</strong>
       <small>${pumpingRecords.length}回</small>
     </div>
 
     <div class="summary-item">
       <span>🛁 沐浴</span>
-      <strong>${list.filter(r => typeOf(r)==="bath").length}回</strong>
+      <strong>${list.filter(r => typeOf(r) === "bath").length}回</strong>
     </div>
   `;
 }
+
+
 
 /* 前回のミルク */
 
