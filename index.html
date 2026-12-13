@@ -37,6 +37,42 @@
   </section>
   <section class="panel"><h2 id="summary-title">今日の集計</h2><div id="daily-summary" class="summary-grid"></div></section>
   <section class="panel milk-status"><h2>🍼 前回のミルク</h2><div id="last-milk-time" class="last-milk-time">記録はありません</div><div class="elapsed-label">前回のミルクから</div><div id="milk-elapsed" class="milk-elapsed">--</div></section>
+    
+  <section class="panel" id="family-panel">
+    <h2>家族・ミルク担当設定</h2>
+  
+    <div class="family-member">
+      <label>1人目</label>
+      <input id="member1-name" type="text" value="パパ" placeholder="名前">
+    </div>
+  
+    <div class="family-member">
+      <label>2人目</label>
+      <input id="member2-name" type="text" value="ママ" placeholder="名前">
+    </div>
+  
+    <div class="family-member">
+      <label>このスマホの使用者</label>
+      <select id="current-member">
+        <option value="">選択してください</option>
+        <option value="member1">パパ</option>
+        <option value="member2">ママ</option>
+      </select>
+    </div>
+  
+    <div class="family-member">
+      <label>次回ミルクの目安（時間）</label>
+      <input id="milk-interval" type="number" min="1" max="12" value="3">
+    </div>
+  
+    <button type="button" onclick="saveFamilySettings()">
+      家族設定を保存
+    </button>
+  
+    <p id="family-save-status"></p>
+  </section>
+
+  
   <section class="panel">
     <div class="calendar-header"><button onclick="changeMonth(-1)">‹</button><h2 id="calendar-title"></h2><button onclick="changeMonth(1)">›</button></div>
     <div class="calendar-weekdays"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
