@@ -588,3 +588,29 @@ main {
   font-weight: bold;
 }
 
+
+.next-milk-info {
+  margin-top: 18px;
+  padding: 14px;
+  background: #eef6ff;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.next-milk-title {
+  font-size: 14px;
+  color: #555;
+  margin-bottom: 8px;
+}
+
+#next-milk-time {
+  font-size: 26px;
+  font-weight: bold;
+  color: #357fbd;
+}
+
+#next-milk-member {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: bold;
+}
