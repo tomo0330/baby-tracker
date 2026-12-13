@@ -1298,13 +1298,19 @@ async function saveDutySchedule() {
     }
   });
 
+  console.log("保存する担当表:", schedule);
+
   try {
     await setDoc(familyRef, { schedule }, { merge: true });
+
     familySettings.schedule = schedule;
+
     renderTodayDuty();
+    renderLastMilk();
+
     alert("担当表を保存しました！");
   } catch (error) {
-    console.error(error);
+    console.error("担当表の保存エラー:", error);
     alert("担当表の保存に失敗しました。");
   }
 }
