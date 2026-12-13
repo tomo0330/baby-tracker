@@ -1343,6 +1343,7 @@ onSnapshot(familyRef, snapshot => {
   }
 
   renderFamilySettings();
+  renderLastMilk();
 }, error => {
   console.error("家族設定の読み込みエラー:", error);
 });
