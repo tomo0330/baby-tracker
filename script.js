@@ -1,7 +1,7 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
-  getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot
+  getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, setDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1094,3 +1094,224 @@ onSnapshot(recordsRef,snapshot => {
 /* 経過時間を1分ごとに更新 */
 
 setInterval(renderLastMilk,60000);
+
+// ===================================
+// 家族設定・担当表
+// ===================================
+
+const familyRef = doc(db, "settings", "family");
+
+let familySettings = {
+  members: [
+    { id: "member1", name: "パパ" },
+    { id: "member2", name: "ママ" }
+  ],
+  intervalHours: 3,
+  schedule: {}
+};
+
+let currentMemberId = localStorage.getItem("sasaraCurrentMember") || "member1";
+
+// 家族設定を画面に反映
+function renderFamilySettings() {
+  const member1 = familySettings.members.find(m => m.id === "member1");
+  const member2 = familySettings.members.find(m => m.id === "member2");
+
+  document.getElementById("member1-name").value = member1?.name || "パパ";
+  document.getElementById("member2-name").value = member2?.name || "ママ";
+  document.getElementById("milk-interval").value = familySettings.intervalHours || 3;
+  document.getElementById("current-member").value = currentMemberId;
+
+  renderDutySchedule();
+}
+
+// 担当表の名前と選択状態を更新
+function renderDutySchedule() {
+  const member1 = familySettings.members.find(m => m.id === "member1");
+  const member2 = familySettings.members.find(m => m.id === "member2");
+
+  const name1 = member1?.name || "パパ";
+  const name2 = member2?.name || "ママ";
+
+  document.querySelectorAll("#duty-schedule .duty-row select").forEach((select, index) => {
+    const hour = String(index).padStart(2, "0");
+
+    select.innerHTML = `
+      <option value="">担当なし</option>
+      <option value="member1">${name1}</option>
+      <option value="member2">${name2}</option>
+    `;
+
+    select.value = familySettings.schedule?.[hour] || "";
+  });
+
+  updateDutyOrder();
+  renderTodayDuty();
+}
+
+// 担当表を現在時刻から並べる
+function updateDutyOrder() {
+  const container = document.getElementById("duty-schedule");
+  if (!container) return;
+
+  const rows = [...container.querySelectorAll(".duty-row")];
+
+  // 最初の並び順を基準に各行の時間を記録
+  rows.forEach((row, index) => {
+    if (row.dataset.hour === undefined) {
+      row.dataset.hour = String(index).padStart(2, "0");
+    }
+  });
+
+  const currentHour = new Date().getHours();
+
+  rows.sort((a, b) => {
+    const hourA = Number(a.dataset.hour);
+    const hourB = Number(b.dataset.hour);
+
+    return ((hourA - currentHour + 24) % 24) -
+           ((hourB - currentHour + 24) % 24);
+  });
+
+  rows.forEach(row => {
+    const hour = Number(row.dataset.hour);
+    const isTomorrow = hour < currentHour;
+    const label = row.querySelector("span");
+
+    if (label) {
+      label.textContent =
+        `${isTomorrow ? "明日" : "今日"} ${String(hour).padStart(2, "0")}:00`;
+    }
+
+    container.appendChild(row);
+  });
+}
+
+// 今日から24時間分の担当予定
+function renderTodayDuty() {
+  const area = document.getElementById("today-duty");
+  if (!area) return;
+
+  const member1 = familySettings.members.find(m => m.id === "member1");
+  const member2 = familySettings.members.find(m => m.id === "member2");
+
+  const names = {
+    member1: member1?.name || "パパ",
+    member2: member2?.name || "ママ"
+  };
+
+  const currentHour = new Date().getHours();
+  const assigned = [];
+
+  for (let i = 0; i < 24; i++) {
+    const hour = (currentHour + i) % 24;
+    const key = String(hour).padStart(2, "0");
+    const member = familySettings.schedule?.[key];
+
+    if (member) {
+      assigned.push({
+        time: `${i < 24 - currentHour ? "今日" : "明日"} ${key}:00`,
+        name: names[member]
+      });
+    }
+  }
+
+  if (assigned.length === 0) {
+    area.innerHTML = "<p>担当予定はまだ設定されていません。</p>";
+    return;
+  }
+
+  area.innerHTML = assigned.map(item => `
+    <div class="duty-row">
+      <span>${item.time}</span>
+      <strong>${item.name}</strong>
+    </div>
+  `).join("");
+}
+
+// 家族設定を保存
+async function saveFamilySettings() {
+  const name1 = document.getElementById("member1-name").value.trim() || "パパ";
+  const name2 = document.getElementById("member2-name").value.trim() || "ママ";
+  const interval = Number(document.getElementById("milk-interval").value) || 3;
+
+  currentMemberId = document.getElementById("current-member").value;
+  localStorage.setItem("sasaraCurrentMember", currentMemberId);
+
+  familySettings.members = [
+    { id: "member1", name: name1 },
+    { id: "member2", name: name2 }
+  ];
+  familySettings.intervalHours = interval;
+
+  try {
+    await setDoc(familyRef, {
+      members: familySettings.members,
+      intervalHours: interval
+    }, { merge: true });
+
+    document.getElementById("family-save-status").textContent = "保存しました！";
+    renderDutySchedule();
+  } catch (error) {
+    console.error(error);
+    document.getElementById("family-save-status").textContent = "保存に失敗しました。";
+  }
+}
+
+// 担当表を保存
+async function saveDutySchedule() {
+  const schedule = {};
+
+  document.querySelectorAll("#duty-schedule .duty-row").forEach(row => {
+    const hour = row.dataset.hour;
+    const select = row.querySelector("select");
+
+    if (hour !== undefined && select) {
+      schedule[hour] = select.value;
+    }
+  });
+
+  try {
+    await setDoc(familyRef, { schedule }, { merge: true });
+    familySettings.schedule = schedule;
+    renderTodayDuty();
+    alert("担当表を保存しました！");
+  } catch (error) {
+    console.error(error);
+    alert("担当表の保存に失敗しました。");
+  }
+}
+
+// このスマホの使用者を保存
+document.getElementById("current-member").addEventListener("change", event => {
+  currentMemberId = event.target.value;
+  localStorage.setItem("sasaraCurrentMember", currentMemberId);
+});
+
+// 担当表保存ボタン
+document.getElementById("save-duty-button").addEventListener("click", saveDutySchedule);
+
+// Firestoreから家族設定を読み込む
+onSnapshot(familyRef, snapshot => {
+  if (snapshot.exists()) {
+    const data = snapshot.data();
+
+    familySettings = {
+      ...familySettings,
+      ...data,
+      members: data.members || familySettings.members,
+      schedule: data.schedule || {}
+    };
+  }
+
+  renderFamilySettings();
+}, error => {
+  console.error("家族設定の読み込みエラー:", error);
+});
+
+// 時間が変わったら担当表の順番を更新
+setInterval(updateDutyOrder, 60000);
+
+// 初期表示
+renderDutySchedule();
+
