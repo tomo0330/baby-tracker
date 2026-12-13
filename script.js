@@ -1146,6 +1146,7 @@ function renderFamilySettings() {
   document.getElementById("current-member").value = currentMemberId;
 
   renderDutySchedule();
+  window.saveFamilySettings = saveFamilySettings;
 }
 
 // 担当表の名前と選択状態を更新
