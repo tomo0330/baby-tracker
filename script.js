@@ -299,8 +299,13 @@ function renderLastMilk() {
     `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
 
   const nextHour = String(nextTime.getHours()).padStart(2, "0");
-  const memberId = familySettings?.schedule?.[nextHour];
-  const member = familySettings?.members?.find(m => m.id === memberId);
+  const memberId = familySettings.schedule?.[nextHour];
+  
+  console.log("次回予定の時間:", nextHour);
+  console.log("次回予定の担当ID:", memberId);
+  console.log("家族設定:", familySettings);
+  
+  const member = familySettings.members?.find(m => m.id === memberId);
 
   nextMemberArea.textContent = member
     ? `担当：${member.name}`
