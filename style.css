@@ -502,3 +502,40 @@ main {
 .summary-item small {
   font-size: 12px;
 }
+
+
+.main-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 12px 0 18px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #f7f7f7;
+  padding: 6px 0;
+}
+
+.tab-button {
+  border: none;
+  border-radius: 10px;
+  padding: 13px 4px;
+  background: #e8e8e8;
+  color: #555;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.tab-button.active {
+  background: #4b91d1;
+  color: white;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
