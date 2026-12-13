@@ -201,10 +201,7 @@ function renderSummary() {
   const milk = list.filter(r => typeOf(r) === "milk");
   const pumpingRecords = list.filter(r => typeOf(r) === "pumping");
 
-  // ミルクと、与えた搾乳分を合算
-  const total =
-    milk.reduce((s, r) => s + milkAmount(r), 0) +
-    pumpingRecords.reduce((s, r) => s + Number(r.amount ?? 0), 0);
+  const total = milk.reduce((s, r) => s + milkAmount(r), 0);
 
   const diaper = list.filter(r => typeOf(r) === "diaper");
 
