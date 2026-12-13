@@ -539,3 +539,52 @@ main {
   display: block;
 }
 
+
+.duty-description {
+  color: #666;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.duty-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.duty-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f5f7fa;
+  border-radius: 9px;
+}
+
+.duty-row span {
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.duty-row select {
+  min-width: 115px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  background: white;
+  font-size: 14px;
+}
+
+#save-duty-button {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  background: #4b91d1;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+
