@@ -1096,7 +1096,7 @@ calendarMonth.setDate(1);
 
 el("weekly-report-button").addEventListener("click",weeklyPrint);
 
-updateScreen();
+
 
 /* Firebaseリアルタイム同期 */
 
@@ -1133,6 +1133,7 @@ let familySettings = {
 };
 
 let currentMemberId = localStorage.getItem("sasaraCurrentMember") || "member1";
+updateScreen();
 
 // 家族設定を画面に反映
 function renderFamilySettings() {
