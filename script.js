@@ -295,7 +295,6 @@ function getDutyMemberId() {
 
 /* 前回のミルク */
 
-
 function renderLastMilk() {
   const list = recordsData
     .filter(r => typeOf(r) === "milk")
@@ -306,27 +305,15 @@ function renderLastMilk() {
   const nextTimeArea = document.getElementById("next-milk-time");
   const nextMemberArea = document.getElementById("next-milk-member");
 
-  let button = document.getElementById("next-duty-button");
-
-  if (!button) {
-    button = document.createElement("button");
-    button.id = "next-duty-button";
-    button.className = "save-button";
-    button.textContent = "次の担当をする";
-    button.style.marginTop = "8px";
-    nextMemberArea.insertAdjacentElement("afterend", button);
-  }
+  if (!timeArea || !elapsedArea || !nextTimeArea || !nextMemberArea) return;
 
   if (!list.length) {
     timeArea.textContent = "記録はありません";
     elapsedArea.textContent = "--";
     nextTimeArea.textContent = "--:--";
     nextMemberArea.textContent = "担当：未設定";
-    button.style.display = "none";
     return;
   }
-
-  button.style.display = "inline-block";
 
   const lastMilk = list[0];
   const lastTime = new Date(timestamp(lastMilk));
@@ -344,62 +331,13 @@ function renderLastMilk() {
   nextTimeArea.textContent =
     `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
 
-const memberId = getDutyMemberId();
-const member = familySettings.members?.find(m => m.id === memberId);
+  const memberId = getDutyMemberId();
+  const member = familySettings.members?.find(m => m.id === memberId);
 
   nextMemberArea.textContent = member
     ? `担当：${member.name}`
     : "担当：未設定";
-
-  button.onclick = async () => {
-    const myMember = familySettings.members.find(
-      m => m.id === currentMemberId
-    );
-
-    if (!myMember) {
-      alert("家族設定で、このスマホの使用者を選択してください。");
-      return;
-    }
-
-button.onclick = async () => {
-  const myMember = familySettings.members.find(
-    m => m.id === currentMemberId
-  );
-
-  if (!myMember) {
-    alert("家族設定で、このスマホの使用者を選択してください。");
-    return;
-  }
-
-  const order = getDutyOrder();
-  const index = Number(familySettings.dutyIndex) || 0;
-
-  if (!order.length) {
-    alert("先に担当表を設定してください。");
-    return;
-  }
-
-  order[index % order.length] = currentMemberId;
-
-  try {
-    await setDoc(familyRef, {
-      dutyOrder: order,
-      dutyIndex: index
-    }, { merge: true });
-
-    familySettings.dutyOrder = order;
-
-    renderDutySchedule();
-    renderLastMilk();
-
-    alert(`${myMember.name}さんを次回の担当に設定しました！`);
-
-  } catch (error) {
-    console.error(error);
-    alert("担当表を更新できませんでした。");
-  }
-};
-
+}
     try {
       await setDoc(familyRef, {
         ...familySettings,
@@ -1547,14 +1485,18 @@ function renderFamilySettings() {
   const member1 = familySettings.members.find(m => m.id === "member1");
   const member2 = familySettings.members.find(m => m.id === "member2");
 
-  document.getElementById("member1-name").value = member1?.name || "パパ";
-  document.getElementById("member2-name").value = member2?.name || "ママ";
-  document.getElementById("milk-interval").value = familySettings.intervalHours || 3;
+  const name1Input = document.getElementById("member1-name");
+  const name2Input = document.getElementById("member2-name");
+  const intervalInput = document.getElementById("milk-interval");
 
-  // ミルク初期量
+  if (name1Input) name1Input.value = member1?.name || "パパ";
+  if (name2Input) name2Input.value = member2?.name || "ママ";
+  if (intervalInput) intervalInput.value = familySettings.intervalHours || 3;
+
+  // ミルク初期量の入力欄
   let initialMilkInput = document.getElementById("initial-milk-amount");
 
-  if (!initialMilkInput) {
+  if (!initialMilkInput && intervalInput?.parentElement) {
     const area = document.createElement("div");
     area.innerHTML = `
       <label for="initial-milk-amount">ミルク初期量（ml）</label>
@@ -1562,32 +1504,33 @@ function renderFamilySettings() {
         style="width:100%;padding:10px;margin:6px 0 12px;box-sizing:border-box;">
     `;
 
-    document.getElementById("milk-interval").parentElement
-      .insertAdjacentElement("afterend", area);
-
+    intervalInput.parentElement.insertAdjacentElement("afterend", area);
     initialMilkInput = document.getElementById("initial-milk-amount");
   }
 
-  initialMilkInput.value = familySettings.initialMilkAmount ?? 100;
+  if (initialMilkInput) {
+    initialMilkInput.value = familySettings.initialMilkAmount ?? 100;
+  }
 
-  // このスマホの使用者リストも家族設定の名前に合わせて更新
+  // このスマホの使用者リスト
   const currentMemberSelect = document.getElementById("current-member");
+
   if (currentMemberSelect) {
-    const selectedId = currentMemberId;
     currentMemberSelect.innerHTML = familySettings.members.map(member =>
       `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}</option>`
     ).join("");
-    currentMemberSelect.value = familySettings.members.some(m => m.id === selectedId)
-      ? selectedId
-      : (familySettings.members[0]?.id || "");
-    currentMemberId = currentMemberSelect.value;
+
+    if (!familySettings.members.some(m => m.id === currentMemberId)) {
+      currentMemberId = familySettings.members[0]?.id || "";
+    }
+
+    currentMemberSelect.value = currentMemberId;
     localStorage.setItem("sasaraCurrentMember", currentMemberId);
   }
 
   renderDutySchedule();
-  window.saveFamilySettings = saveFamilySettings;
+  renderLastMilk();
 }
-
 // 担当表の名前と選択状態を更新
 function renderDutySchedule() {
   const container = document.getElementById("duty-schedule");
@@ -1714,40 +1657,61 @@ async function saveFamilySettings() {
   const name1 = document.getElementById("member1-name").value.trim() || "パパ";
   const name2 = document.getElementById("member2-name").value.trim() || "ママ";
   const interval = Number(document.getElementById("milk-interval").value) || 3;
+
   const initialMilkInput = document.getElementById("initial-milk-amount");
   const initialMilkAmount = initialMilkInput && initialMilkInput.value !== ""
     ? Number(initialMilkInput.value)
-    : "";
+    : 100;
 
-  if (initialMilkAmount !== "" && (!Number.isFinite(initialMilkAmount) || initialMilkAmount < 0)) {
-    alert("ミルク初期量を正しく入力してください。");
+  if (
+    !Number.isFinite(initialMilkAmount) ||
+    initialMilkAmount < 0 ||
+    !Number.isFinite(interval) ||
+    interval <= 0
+  ) {
+    alert("ミルク初期量とミルク間隔を正しく入力してください。");
     return;
   }
 
-  currentMemberId = document.getElementById("current-member").value;
+  const currentMemberSelect = document.getElementById("current-member");
+  if (currentMemberSelect) {
+    currentMemberId = currentMemberSelect.value;
+  }
+
   localStorage.setItem("sasaraCurrentMember", currentMemberId);
 
-  familySettings.members = [
+  const updatedMembers = [
     { id: "member1", name: name1 },
     { id: "member2", name: name2 }
   ];
-  familySettings.intervalHours = interval;
-  familySettings.initialMilkAmount = initialMilkAmount;
 
   try {
     await setDoc(familyRef, {
-      members: familySettings.members,
+      members: updatedMembers,
       intervalHours: interval,
-      initialMilkAmount: initialMilkAmount
+      initialMilkAmount
     }, { merge: true });
 
-    document.getElementById("family-save-status").textContent = "保存しました！";
-    renderDutySchedule();
+    familySettings.members = updatedMembers;
+    familySettings.intervalHours = interval;
+    familySettings.initialMilkAmount = initialMilkAmount;
+
+    renderFamilySettings();
+
+    const status = document.getElementById("family-save-status");
+    if (status) status.textContent = "保存しました！";
+
+    updateScreen();
+
   } catch (error) {
-    console.error(error);
-    document.getElementById("family-save-status").textContent = "保存に失敗しました。";
+    console.error("家族設定の保存エラー:", error);
+
+    const status = document.getElementById("family-save-status");
+    if (status) status.textContent = "保存に失敗しました。";
   }
 }
+
+window.saveFamilySettings = saveFamilySettings;
 
 
 
@@ -1757,8 +1721,28 @@ document.getElementById("current-member").addEventListener("change", event => {
   localStorage.setItem("sasaraCurrentMember", currentMemberId);
 });
 
-// 担当表保存ボタン
-document.getElementById("save-duty-button").addEventListener("click", saveDutySchedule);
+function updateCurrentMemberNames() {
+  const select = document.getElementById("current-member");
+  if (!select) return;
+
+  const name1 = document.getElementById("member1-name")?.value.trim() || "パパ";
+  const name2 = document.getElementById("member2-name")?.value.trim() || "ママ";
+
+  const selected = select.value;
+
+  select.innerHTML = `
+    <option value="member1">${escapeHtml(name1)}</option>
+    <option value="member2">${escapeHtml(name2)}</option>
+  `;
+
+  select.value = selected;
+}
+
+document.getElementById("member1-name")
+  ?.addEventListener("input", updateCurrentMemberNames);
+
+document.getElementById("member2-name")
+  ?.addEventListener("input", updateCurrentMemberNames);
 
 // Firestoreから家族設定を読み込む
 onSnapshot(familyRef, snapshot => {
