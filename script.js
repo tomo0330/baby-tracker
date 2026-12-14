@@ -258,8 +258,28 @@ function renderSummary() {
 }
 
 
+function getNextMilkTime() {
+  const list = recordsData
+    .filter(r => typeOf(r) === "milk")
+    .sort((a, b) => timestamp(b) - timestamp(a));
+
+  if (!list.length) return null;
+
+  const interval = Number(familySettings?.intervalHours) || 3;
+
+  return new Date(
+    timestamp(list[0]) + interval * 60 * 60 * 1000
+  );
+}
+
+function dutySlotKey(date) {
+  return `${dateKey(date)}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+
 
 /* 前回のミルク */
+
 
 function renderLastMilk() {
   const list = recordsData
@@ -271,7 +291,6 @@ function renderLastMilk() {
   const nextTimeArea = document.getElementById("next-milk-time");
   const nextMemberArea = document.getElementById("next-milk-member");
 
-  // 「次の担当をする」ボタンを用意
   let button = document.getElementById("next-duty-button");
 
   if (!button) {
@@ -295,7 +314,7 @@ function renderLastMilk() {
   button.style.display = "inline-block";
 
   const lastMilk = list[0];
-  const lastTime = new Date(`${recordDate(lastMilk)}T${lastMilk.time || "00:00"}:00`);
+  const lastTime = new Date(timestamp(lastMilk));
   const now = new Date();
 
   const elapsed = Math.max(0, Math.floor((now - lastTime) / 60000));
@@ -305,21 +324,19 @@ function renderLastMilk() {
   timeArea.textContent = `${recordDate(lastMilk)} ${lastMilk.time}`;
   elapsedArea.textContent = `${hours}時間${minutes}分`;
 
-  const interval = Number(familySettings?.intervalHours) || 3;
-  const nextTime = new Date(lastTime.getTime() + interval * 60 * 60 * 1000);
+  const nextTime = getNextMilkTime();
 
   nextTimeArea.textContent =
     `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
 
-  const nextHour = String(nextTime.getHours()).padStart(2, "0");
-  const memberId = familySettings.schedule?.[nextHour];
+  const slotKey = dutySlotKey(nextTime);
+  const memberId = familySettings.schedule?.[slotKey];
   const member = familySettings.members?.find(m => m.id === memberId);
 
   nextMemberArea.textContent = member
     ? `担当：${member.name}`
     : "担当：未設定";
 
-  // ボタンを押したら、このスマホの使用者を次回担当に設定
   button.onclick = async () => {
     const myMember = familySettings.members.find(
       m => m.id === currentMemberId
@@ -330,15 +347,18 @@ function renderLastMilk() {
       return;
     }
 
-    try {
-      await updateDoc(familyRef, {
-        [`schedule.${nextHour}`]: currentMemberId
-      });
+    const newSchedule = {
+      ...familySettings.schedule,
+      [slotKey]: currentMemberId
+    };
 
-      familySettings.schedule = {
-        ...familySettings.schedule,
-        [nextHour]: currentMemberId
-      };
+    try {
+      await setDoc(familyRef, {
+        ...familySettings,
+        schedule: newSchedule
+      }, { merge: true });
+
+      familySettings.schedule = newSchedule;
 
       renderDutySchedule();
       renderLastMilk();
@@ -1152,6 +1172,7 @@ onSnapshot(recordsRef,snapshot => {
   }));
 
   updateScreen();
+　renderDutySchedule();
 
 },error => {
   console.error(error);
@@ -1195,118 +1216,108 @@ function renderFamilySettings() {
 }
 
 // 担当表の名前と選択状態を更新
+
 function renderDutySchedule() {
+  const container = document.getElementById("duty-schedule");
+  if (!container) return;
+
+  const nextTime = getNextMilkTime();
+
+  if (!nextTime) {
+    container.innerHTML = "<p>ミルクを記録すると担当予定が表示されます。</p>";
+    renderTodayDuty();
+    return;
+  }
+
+  const interval = Number(familySettings.intervalHours) || 3;
+  const count = Math.ceil(24 / interval);
+
   const member1 = familySettings.members.find(m => m.id === "member1");
   const member2 = familySettings.members.find(m => m.id === "member2");
 
   const name1 = member1?.name || "パパ";
   const name2 = member2?.name || "ママ";
 
-  const rows = [...document.querySelectorAll("#duty-schedule .duty-row")];
+  container.innerHTML = "";
 
-  // 最初に元の時間を固定する
-  rows.forEach((row, index) => {
-    if (row.dataset.hour === undefined) {
-      row.dataset.hour = String(index).padStart(2, "0");
+  for (let i = 0; i < count; i++) {
+    const slot = new Date(
+      nextTime.getTime() + i * interval * 60 * 60 * 1000
+    );
+
+    const key = dutySlotKey(slot);
+    const hour = String(slot.getHours()).padStart(2, "0");
+
+    const today = dateKey(new Date());
+    const tomorrowDate = new Date();
+    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+
+    let dayLabel = "明日";
+
+    if (dateKey(slot) === today) {
+      dayLabel = "今日";
+    } else if (dateKey(slot) !== dateKey(tomorrowDate)) {
+      dayLabel = `${slot.getMonth() + 1}/${slot.getDate()}`;
     }
-  });
 
-  rows.forEach(row => {
-    const select = row.querySelector("select");
-    const hour = row.dataset.hour;
+    const row = document.createElement("div");
+    row.className = "duty-row";
+    row.dataset.slotKey = key;
+
+    const label = document.createElement("span");
+    label.textContent =
+      `${dayLabel} ${hour}:${String(slot.getMinutes()).padStart(2, "0")}`;
+
+    const select = document.createElement("select");
 
     select.innerHTML = `
       <option value="">担当なし</option>
-      <option value="member1">${name1}</option>
-      <option value="member2">${name2}</option>
+      <option value="member1">${escapeHtml(name1)}</option>
+      <option value="member2">${escapeHtml(name2)}</option>
     `;
 
-    select.value = familySettings.schedule?.[hour] || "";
-  });
+    select.value = familySettings.schedule?.[key] || "";
 
-  updateDutyOrder();
+    row.append(label, select);
+    container.appendChild(row);
+  }
+
   renderTodayDuty();
 }
 
-// 担当表を現在時刻から並べる
-function updateDutyOrder() {
-  const container = document.getElementById("duty-schedule");
-  if (!container) return;
-
-  const rows = [...container.querySelectorAll(".duty-row")];
-
-  // 最初の並び順を基準に各行の時間を記録
-  rows.forEach((row, index) => {
-    if (row.dataset.hour === undefined) {
-      row.dataset.hour = String(index).padStart(2, "0");
-    }
-  });
-
-  const currentHour = new Date().getHours();
-
-  rows.sort((a, b) => {
-    const hourA = Number(a.dataset.hour);
-    const hourB = Number(b.dataset.hour);
-
-    return ((hourA - currentHour + 24) % 24) -
-           ((hourB - currentHour + 24) % 24);
-  });
-
-  rows.forEach(row => {
-    const hour = Number(row.dataset.hour);
-    const isTomorrow = hour < currentHour;
-    const label = row.querySelector("span");
-
-    if (label) {
-      label.textContent =
-        `${isTomorrow ? "明日" : "今日"} ${String(hour).padStart(2, "0")}:00`;
-    }
-
-    container.appendChild(row);
-  });
-}
-
-// 今日から24時間分の担当予定
 function renderTodayDuty() {
   const area = document.getElementById("today-duty");
   if (!area) return;
 
-  const member1 = familySettings.members.find(m => m.id === "member1");
-  const member2 = familySettings.members.find(m => m.id === "member2");
+  const rows = [
+    ...document.querySelectorAll("#duty-schedule .duty-row")
+  ];
 
   const names = {
-    member1: member1?.name || "パパ",
-    member2: member2?.name || "ママ"
+    member1: familySettings.members.find(m => m.id === "member1")?.name || "パパ",
+    member2: familySettings.members.find(m => m.id === "member2")?.name || "ママ"
   };
 
-  const currentHour = new Date().getHours();
-  const assigned = [];
+  const assigned = rows
+    .map(row => ({
+      time: row.querySelector("span")?.textContent,
+      member: row.querySelector("select")?.value
+    }))
+    .filter(item => item.member);
 
-  for (let i = 0; i < 24; i++) {
-    const hour = (currentHour + i) % 24;
-    const key = String(hour).padStart(2, "0");
-    const member = familySettings.schedule?.[key];
-
-    if (member) {
-      assigned.push({
-        time: `${i < 24 - currentHour ? "今日" : "明日"} ${key}:00`,
-        name: names[member]
-      });
-    }
-  }
-
-  if (assigned.length === 0) {
+  if (!assigned.length) {
     area.innerHTML = "<p>担当予定はまだ設定されていません。</p>";
     return;
   }
 
   area.innerHTML = assigned.map(item => `
     <div class="duty-row">
-      <span>${item.time}</span>
-      <strong>${item.name}</strong>
+      <span>${escapeHtml(item.time)}</span>
+      <strong>${escapeHtml(names[item.member])}</strong>
     </div>
   `).join("");
 }
+
 
 // 家族設定を保存
 async function saveFamilySettings() {
@@ -1338,22 +1349,26 @@ async function saveFamilySettings() {
 }
 
 // 担当表を保存
+
 async function saveDutySchedule() {
-  const schedule = {};
+  const schedule = {
+    ...familySettings.schedule
+  };
 
   document.querySelectorAll("#duty-schedule .duty-row").forEach(row => {
-    const hour = row.dataset.hour;
+    const key = row.dataset.slotKey;
     const select = row.querySelector("select");
 
-    if (hour !== undefined && select) {
-      schedule[hour] = select.value;
+    if (key && select) {
+      schedule[key] = select.value;
     }
   });
 
-  console.log("保存する担当表:", schedule);
-
   try {
-    await setDoc(familyRef, { schedule }, { merge: true });
+    await setDoc(familyRef, {
+      ...familySettings,
+      schedule
+    }, { merge: true });
 
     familySettings.schedule = schedule;
 
@@ -1361,11 +1376,13 @@ async function saveDutySchedule() {
     renderLastMilk();
 
     alert("担当表を保存しました！");
+
   } catch (error) {
     console.error("担当表の保存エラー:", error);
     alert("担当表の保存に失敗しました。");
   }
 }
+
 
 // このスマホの使用者を保存
 document.getElementById("current-member").addEventListener("change", event => {
@@ -1395,8 +1412,6 @@ onSnapshot(familyRef, snapshot => {
   console.error("家族設定の読み込みエラー:", error);
 });
 
-// 時間が変わったら担当表の順番を更新
-setInterval(updateDutyOrder, 60000);
 
 // 初期表示
 renderDutySchedule();
