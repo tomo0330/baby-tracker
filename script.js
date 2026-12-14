@@ -294,16 +294,15 @@ function getDutyMemberId() {
 
 
 /* 前回のミルク */
-
 function renderLastMilk() {
   const list = recordsData
     .filter(r => typeOf(r) === "milk")
     .sort((a, b) => timestamp(b) - timestamp(a));
 
-  const timeArea = document.getElementById("last-milk-time");
-  const elapsedArea = document.getElementById("milk-elapsed");
-  const nextTimeArea = document.getElementById("next-milk-time");
-  const nextMemberArea = document.getElementById("next-milk-member");
+  const timeArea = el("last-milk-time");
+  const elapsedArea = el("milk-elapsed");
+  const nextTimeArea = el("next-milk-time");
+  const nextMemberArea = el("next-milk-member");
 
   if (!timeArea || !elapsedArea || !nextTimeArea || !nextMemberArea) return;
 
@@ -311,34 +310,97 @@ function renderLastMilk() {
     timeArea.textContent = "記録はありません";
     elapsedArea.textContent = "--";
     nextTimeArea.textContent = "--:--";
-    nextMemberArea.textContent = "担当：未設定";
-    return;
+  } else {
+    const lastMilk = list[0];
+    const lastTime = new Date(timestamp(lastMilk));
+    const elapsed = Math.max(0, Math.floor((Date.now() - lastTime) / 60000));
+
+    timeArea.textContent = `${recordDate(lastMilk)} ${lastMilk.time}`;
+    elapsedArea.textContent = `${Math.floor(elapsed / 60)}時間${elapsed % 60}分`;
+
+    const nextTime = getNextMilkTime();
+
+    nextTimeArea.textContent =
+      `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
   }
 
-  const lastMilk = list[0];
-  const lastTime = new Date(timestamp(lastMilk));
-  const now = new Date();
+  const order = getDutyOrder();
+  const index = Number(familySettings.dutyIndex) || 0;
 
-  const elapsed = Math.max(0, Math.floor((now - lastTime) / 60000));
-  const hours = Math.floor(elapsed / 60);
-  const minutes = elapsed % 60;
+  const nextMemberId = order.length ? order[index % order.length] : "";
+  const followingMemberId = order.length
+    ? order[(index + 1) % order.length]
+    : "";
 
-  timeArea.textContent = `${recordDate(lastMilk)} ${lastMilk.time}`;
-  elapsedArea.textContent = `${hours}時間${minutes}分`;
+  const nextMember = familySettings.members.find(m => m.id === nextMemberId);
+  const followingMember = familySettings.members.find(m => m.id === followingMemberId);
 
-  const nextTime = getNextMilkTime();
+  nextMemberArea.innerHTML = "";
 
-  nextTimeArea.textContent =
-    `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
-
-  const memberId = getDutyMemberId();
-  const member = familySettings.members?.find(m => m.id === memberId);
-
-  nextMemberArea.textContent = member
-    ? `担当：${member.name}`
+  const label = document.createElement("div");
+  label.textContent = nextMember
+    ? `次回担当：${nextMember.name}`
     : "担当：未設定";
-}
 
+  const nextLabel = document.createElement("div");
+  nextLabel.textContent = followingMember
+    ? `その次の担当：${followingMember.name}`
+    : "その次の担当：未設定";
+
+  function makeDutyButton(text, offset) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+
+    button.addEventListener("click", async () => {
+      const myMember = familySettings.members.find(
+        m => m.id === currentMemberId
+      );
+
+      if (!myMember) {
+        alert("このスマホの使用者を選択してください。");
+        return;
+      }
+
+      let newOrder = [...getDutyOrder()];
+
+      if (!newOrder.length) {
+        newOrder = familySettings.members.map(m => m.id);
+      }
+
+      while (newOrder.length <= index + offset) {
+        newOrder.push("");
+      }
+
+      newOrder[index + offset] = currentMemberId;
+
+      try {
+        await setDoc(familyRef, {
+          dutyOrder: newOrder
+        }, { merge: true });
+
+        familySettings.dutyOrder = newOrder;
+
+        renderLastMilk();
+        renderDutySchedule();
+
+        alert(`${myMember.name}さんを${offset === 0 ? "次回" : "その次"}の担当に設定しました！`);
+      } catch (error) {
+        console.error(error);
+        alert("担当を変更できませんでした。");
+      }
+    });
+
+    return button;
+  }
+
+  nextMemberArea.append(
+    label,
+    makeDutyButton("この担当をする", 0),
+    nextLabel,
+    makeDutyButton("次の担当をする", 1)
+  );
+}
 
 /* 記録一覧 */
 
