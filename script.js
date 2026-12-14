@@ -559,8 +559,199 @@ function showFeedingChoices() {
   modal.style.display = "flex";
 }
 
-window.addFeeding = showFeedingChoices;
+function addFeeding() {
+  let modal = document.getElementById("feeding-modal");
 
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "feeding-modal";
+
+    modal.style.cssText = `
+      position:fixed;
+      inset:0;
+      z-index:9999;
+      background:rgba(0,0,0,.5);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      overflow-y:auto;
+    `;
+
+    modal.innerHTML = `
+      <div style="
+        background:white;
+        width:100%;
+        max-width:420px;
+        max-height:90vh;
+        overflow-y:auto;
+        padding:20px;
+        border-radius:16px;
+        box-sizing:border-box;
+      ">
+        <h2 style="text-align:center;margin-top:0;">🍼 ミルク・搾乳・授乳</h2>
+
+        <label>日付</label>
+        <input id="feeding-date" type="date"
+          style="width:100%;padding:12px;margin:6px 0 14px;box-sizing:border-box;">
+
+        <label>時間</label>
+        <input id="feeding-time" type="time"
+          style="width:100%;padding:12px;margin:6px 0 18px;box-sizing:border-box;">
+
+        <div style="padding:14px;background:#fff8e8;border-radius:12px;margin-bottom:12px;">
+          <strong>🍼 ミルク</strong>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+            <input id="feeding-milk" type="number" min="0" placeholder="量（記録しない場合は空欄）"
+              style="width:100%;padding:12px;box-sizing:border-box;">
+            <span>ml</span>
+          </div>
+        </div>
+
+        <div style="padding:14px;background:#eef8ff;border-radius:12px;margin-bottom:12px;">
+          <strong>🥛 搾乳</strong>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+            <input id="feeding-pumping" type="number" min="0" placeholder="量（記録しない場合は空欄）"
+              style="width:100%;padding:12px;box-sizing:border-box;">
+            <span>ml</span>
+          </div>
+        </div>
+
+        <div style="padding:14px;background:#f9eff5;border-radius:12px;margin-bottom:18px;">
+          <strong>🤱 授乳</strong>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+            <button type="button" data-nursing="yes"
+              style="padding:14px;border:2px solid #d8b6c8;border-radius:10px;background:white;font-size:16px;">
+              した
+            </button>
+            <button type="button" data-nursing="no"
+              style="padding:14px;border:2px solid #ddd;border-radius:10px;background:#eee;font-size:16px;">
+              してない
+            </button>
+          </div>
+          <input id="feeding-nursing" type="hidden" value="no">
+        </div>
+
+        <button type="button" id="feeding-save"
+          style="width:100%;padding:15px;border:0;border-radius:10px;background:#486b91;color:white;font-size:17px;font-weight:bold;">
+          登録する
+        </button>
+
+        <button type="button" id="feeding-close"
+          style="width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:#eee;">
+          閉じる
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelectorAll("[data-nursing]").forEach(button => {
+      button.addEventListener("click", () => {
+        const value = button.dataset.nursing;
+        el("feeding-nursing").value = value;
+
+        modal.querySelectorAll("[data-nursing]").forEach(b => {
+          b.style.background = b.dataset.nursing === value
+            ? (value === "yes" ? "#e8d0df" : "#ddd")
+            : "white";
+        });
+      });
+    });
+
+    el("feeding-save").addEventListener("click", saveUnifiedFeeding);
+
+    el("feeding-close").addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+
+    modal.addEventListener("click", event => {
+      if (event.target === modal) {
+        modal.style.display = "none";
+      }
+    });
+  }
+
+  el("feeding-date").value = viewDate;
+  el("feeding-time").value = currentTime();
+  el("feeding-milk").value = "";
+  el("feeding-pumping").value = "";
+  el("feeding-nursing").value = "no";
+
+  modal.querySelectorAll("[data-nursing]").forEach(button => {
+    const selected = button.dataset.nursing === "no";
+    button.style.background = selected ? "#ddd" : "white";
+  });
+
+  modal.style.display = "flex";
+}
+
+async function saveUnifiedFeeding() {
+  const date = el("feeding-date").value;
+  const time = el("feeding-time").value;
+  const milk = el("feeding-milk").value;
+  const pumping = el("feeding-pumping").value;
+  const nursing = el("feeding-nursing").value;
+
+  if (!date || !time) {
+    alert("日付と時間を入力してください");
+    return;
+  }
+
+  if (
+    (milk !== "" && (!Number.isFinite(Number(milk)) || Number(milk) < 0)) ||
+    (pumping !== "" && (!Number.isFinite(Number(pumping)) || Number(pumping) < 0))
+  ) {
+    alert("ミルク量・搾乳量を正しく入力してください");
+    return;
+  }
+
+  const data = [];
+
+  if (milk !== "") {
+    data.push({
+      kind: "milk",
+      amount: Number(milk),
+      text: `ミルク ${milk}ml`,
+      date,
+      time
+    });
+  }
+
+  if (pumping !== "") {
+    data.push({
+      kind: "pumping",
+      amount: Number(pumping),
+      text: `搾乳 ${pumping}ml`,
+      date,
+      time
+    });
+  }
+
+  if (nursing === "yes") {
+    data.push({
+      kind: "nursing",
+      text: "授乳",
+      date,
+      time
+    });
+  }
+
+  if (!data.length) {
+    alert("記録する内容を入力・選択してください");
+    return;
+  }
+
+  for (const item of data) {
+    const success = await saveNew(item);
+
+    if (!success) return;
+  }
+
+  el("feeding-modal").style.display = "none";
+}
+
+window.addFeeding = addFeeding;
 /* ミルク */
 
 function addMilk() {
