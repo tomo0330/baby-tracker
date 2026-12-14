@@ -194,14 +194,15 @@ function changeViewDate() {
 
 
 /* 日別集計 */
-
 function renderSummary() {
   const list = sortedForDate(viewDate);
 
   const milk = list.filter(r => typeOf(r) === "milk");
   const pumpingRecords = list.filter(r => typeOf(r) === "pumping");
+  const nursing = list.filter(r => typeOf(r) === "nursing").length;
 
   const total = milk.reduce((s, r) => s + milkAmount(r), 0);
+  const feedingCount = nursing + pumpingRecords.length;
 
   const diaper = list.filter(r => typeOf(r) === "diaper");
 
@@ -214,8 +215,6 @@ function renderSummary() {
     typeOf(r) === "diaper-legacy" &&
     String(r.text || "").includes("うんち")
   ).length;
-
-  const nursing = list.filter(r => typeOf(r) === "nursing").length;
 
   el("summary-title").textContent =
     viewDate === getTodayKey()
@@ -240,14 +239,9 @@ function renderSummary() {
     </div>
 
     <div class="summary-item">
-      <span>🤱 授乳</span>
-      <strong>${nursing}回</strong>
-    </div>
-
-    <div class="summary-item">
-      <span>🥛 搾乳</span>
+      <span>🤱 搾乳・授乳</span>
       <strong>${pumpingRecords.reduce((s, r) => s + Number(r.amount ?? 0), 0)} ml</strong>
-      <small>${pumpingRecords.length}回</small>
+      <small>${feedingCount}回</small>
     </div>
 
     <div class="summary-item">
@@ -491,19 +485,81 @@ function prepareTimeModal(kind) {
   openModal("time-modal");
 }
 
-window.addFeeding = function() {
-  const choice = prompt(
-    "登録する内容を選んでください。\n\n1：ミルク\n2：搾乳\n3：授乳"
-  );
+function showFeedingChoices() {
+  let modal = document.getElementById("feeding-choice-modal");
 
-  if (choice === "1") {
-    addMilk();
-  } else if (choice === "2") {
-    addPumping();
-  } else if (choice === "3") {
-    addNursing();
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "feeding-choice-modal";
+
+    modal.style.cssText = `
+      position:fixed;
+      inset:0;
+      z-index:9999;
+      background:rgba(0,0,0,.5);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+    `;
+
+    modal.innerHTML = `
+      <div style="
+        background:white;
+        width:100%;
+        max-width:360px;
+        padding:20px;
+        border-radius:16px;
+      ">
+        <h2 style="text-align:center;margin-top:0;">登録する内容</h2>
+
+        <div style="display:grid;gap:10px;">
+          <button type="button" data-choice="milk"
+            style="background:#fff0c9;color:#5b4820;padding:16px;border:0;border-radius:10px;font-size:17px;font-weight:bold;">
+            🍼 ミルク
+          </button>
+
+          <button type="button" data-choice="pumping"
+            style="background:#dff3ff;color:#31566d;padding:16px;border:0;border-radius:10px;font-size:17px;font-weight:bold;">
+            🥛 搾乳
+          </button>
+
+          <button type="button" data-choice="nursing"
+            style="background:#f7e8f0;color:#70465b;padding:16px;border:0;border-radius:10px;font-size:17px;font-weight:bold;">
+            🤱 授乳
+          </button>
+        </div>
+
+        <button type="button" data-close
+          style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#eee;">
+          閉じる
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.addEventListener("click", event => {
+      if (event.target === modal || event.target.closest("[data-close]")) {
+        modal.style.display = "none";
+        return;
+      }
+
+      const choice = event.target.closest("[data-choice]");
+      if (!choice) return;
+
+      modal.style.display = "none";
+
+      if (choice.dataset.choice === "milk") addMilk();
+      if (choice.dataset.choice === "pumping") addPumping();
+      if (choice.dataset.choice === "nursing") addNursing();
+    });
   }
-};
+
+  modal.style.display = "flex";
+}
+
+window.addFeeding = showFeedingChoices;
 
 /* ミルク */
 
