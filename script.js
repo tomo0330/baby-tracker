@@ -674,7 +674,7 @@ function addFeeding() {
 
   el("feeding-date").value = viewDate;
   el("feeding-time").value = currentTime();
-  el("feeding-milk").value = "";
+  el("feeding-milk").value = familySettings.initialMilkAmount ?? "";
   el("feeding-pumping").value = "";
   el("feeding-nursing").value = "no";
 
