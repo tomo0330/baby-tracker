@@ -491,6 +491,20 @@ function prepareTimeModal(kind) {
   openModal("time-modal");
 }
 
+window.addFeeding = function() {
+  const choice = prompt(
+    "登録する内容を選んでください。\n\n1：ミルク\n2：搾乳\n3：授乳"
+  );
+
+  if (choice === "1") {
+    addMilk();
+  } else if (choice === "2") {
+    addPumping();
+  } else if (choice === "3") {
+    addNursing();
+  }
+};
+
 /* ミルク */
 
 function addMilk() {
