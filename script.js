@@ -1456,6 +1456,7 @@ let familySettings = {
     { id: "member2", name: "ママ" }
   ],
   intervalHours: 3,
+  initialMilkAmount: 100,
   schedule: {}
 };
 
@@ -1470,6 +1471,26 @@ function renderFamilySettings() {
   document.getElementById("member1-name").value = member1?.name || "パパ";
   document.getElementById("member2-name").value = member2?.name || "ママ";
   document.getElementById("milk-interval").value = familySettings.intervalHours || 3;
+
+  // ミルク初期量
+  let initialMilkInput = document.getElementById("initial-milk-amount");
+
+  if (!initialMilkInput) {
+    const area = document.createElement("div");
+    area.innerHTML = `
+      <label for="initial-milk-amount">ミルク初期量（ml）</label>
+      <input id="initial-milk-amount" type="number" min="0"
+        style="width:100%;padding:10px;margin:6px 0 12px;box-sizing:border-box;">
+    `;
+
+    document.getElementById("milk-interval").parentElement
+      .insertAdjacentElement("afterend", area);
+
+    initialMilkInput = document.getElementById("initial-milk-amount");
+  }
+
+  initialMilkInput.value = familySettings.initialMilkAmount ?? 100;
+
   document.getElementById("current-member").value = currentMemberId;
 
   renderDutySchedule();
