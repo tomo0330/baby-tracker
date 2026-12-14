@@ -269,49 +269,28 @@ function dutySlotKey(date) {
   return `${dateKey(date)}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-// 実際のミルク時刻が遅れても、担当表の「順番」を維持して元の担当枠を返す。
-// 例：21:01の担当枠に対応するミルクが22:00なら、次回01:00は00:01の担当枠。
-function getDutySlotKeyForActualTime(targetDate, schedule = familySettings.schedule || {}) {
-  const milkRecords = recordsData
-    .filter(r => typeOf(r) === "milk")
-    .sort((a, b) => timestamp(b) - timestamp(a));
-  if (!milkRecords.length) return dutySlotKey(targetDate);
 
-  const lastMilkTime = timestamp(milkRecords[0]);
-  const intervalMs = (Number(familySettings?.intervalHours) || 3) * 60 * 60 * 1000;
-  const slots = Object.keys(schedule)
-    .map(key => {
-      const m = key.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/);
-      if (!m) return null;
-      return { key, time: new Date(`${m[1]}T${m[2]}:${m[3]}:00`).getTime() };
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.time - b.time);
+function getDutyOrder() {
+  if (Array.isArray(familySettings.dutyOrder) &&
+      familySettings.dutyOrder.length) {
+    return familySettings.dutyOrder;
+  }
 
-  if (!slots.length) return dutySlotKey(targetDate);
-
-  // 最後にミルクをあげた時刻以前の、最も新しい担当枠を基準にする。
-  const nextScheduledIndex = slots.findIndex(slot => slot.time > lastMilkTime);
-  const baseIndex = nextScheduledIndex === -1
-    ? slots.length - 1
-    : nextScheduledIndex - 1;
-
-  // 次回予定が何回先かを数え、同じ順番の担当枠へ対応させる。
-  const step = Math.max(0, Math.round((targetDate.getTime() - lastMilkTime) / intervalMs));
-  const wantedIndex = baseIndex + step;
-  if (wantedIndex < slots.length) return slots[wantedIndex].key;
-
-  // 保存済み担当枠の末尾より先は、同じ間隔で担当枠を延長する。
-  const lastSlot = slots[slots.length - 1];
-  const extra = wantedIndex - (slots.length - 1);
-  return dutySlotKey(new Date(lastSlot.time + extra * intervalMs));
+  // 旧形式の担当表が残っている場合は、順番として読み込む
+  return Object.keys(familySettings.schedule || {})
+    .sort()
+    .map(key => familySettings.schedule[key] || "");
 }
 
-function getDutyMemberId(targetDate, schedule = familySettings.schedule || {}) {
-  const key = getDutySlotKeyForActualTime(targetDate, schedule);
-  return schedule[key] || "";
-}
+function getDutyMemberId() {
+  const order = getDutyOrder();
 
+  if (!order.length) return "";
+
+  const index = Number(familySettings.dutyIndex) || 0;
+
+  return order[index % order.length] || "";
+}
 
 
 /* 前回のミルク */
@@ -365,9 +344,8 @@ function renderLastMilk() {
   nextTimeArea.textContent =
     `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
 
-  const slotKey = getDutySlotKeyForActualTime(nextTime);
-  const memberId = familySettings.schedule?.[slotKey] || "";
-  const member = familySettings.members?.find(m => m.id === memberId);
+const memberId = getDutyMemberId();
+const member = familySettings.members?.find(m => m.id === memberId);
 
   nextMemberArea.textContent = member
     ? `担当：${member.name}`
@@ -383,10 +361,44 @@ function renderLastMilk() {
       return;
     }
 
-    const newSchedule = {
-      ...familySettings.schedule,
-      [slotKey]: currentMemberId
-    };
+button.onclick = async () => {
+  const myMember = familySettings.members.find(
+    m => m.id === currentMemberId
+  );
+
+  if (!myMember) {
+    alert("家族設定で、このスマホの使用者を選択してください。");
+    return;
+  }
+
+  const order = getDutyOrder();
+  const index = Number(familySettings.dutyIndex) || 0;
+
+  if (!order.length) {
+    alert("先に担当表を設定してください。");
+    return;
+  }
+
+  order[index % order.length] = currentMemberId;
+
+  try {
+    await setDoc(familyRef, {
+      dutyOrder: order,
+      dutyIndex: index
+    }, { merge: true });
+
+    familySettings.dutyOrder = order;
+
+    renderDutySchedule();
+    renderLastMilk();
+
+    alert(`${myMember.name}さんを次回の担当に設定しました！`);
+
+  } catch (error) {
+    console.error(error);
+    alert("担当表を更新できませんでした。");
+  }
+};
 
     try {
       await setDoc(familyRef, {
@@ -958,15 +970,37 @@ async function saveTimeRecord() {
 
 async function saveNew(data) {
   try {
-    await addDoc(recordsRef,{
+    await addDoc(recordsRef, {
       ...data,
       timestamp: new Date(`${data.date}T${data.time}:00`).getTime(),
       createdAt: Date.now()
     });
 
+    // ミルクを記録したときだけ、担当順を1つ進める
+    if (data.kind === "milk") {
+      const order = getDutyOrder();
+
+      if (order.length) {
+        const nextIndex =
+          ((Number(familySettings.dutyIndex) || 0) + 1) % order.length;
+
+        familySettings.dutyOrder = order;
+        familySettings.dutyIndex = nextIndex;
+
+        try {
+          await setDoc(familyRef, {
+            dutyOrder: order,
+            dutyIndex: nextIndex
+          }, { merge: true });
+        } catch (error) {
+          console.error("担当順の保存エラー:", error);
+        }
+      }
+    }
+
     return true;
 
-  } catch(e) {
+  } catch (e) {
     console.error(e);
     alert("保存できませんでした。通信状態を確認してください。");
     return false;
@@ -1500,7 +1534,9 @@ let familySettings = {
   ],
   intervalHours: 3,
   initialMilkAmount: 100,
-  schedule: {}
+  schedule: {},
+  dutyOrder: [],
+  dutyIndex: 0
 };
 
 let currentMemberId = localStorage.getItem("sasaraCurrentMember") || "member1";
@@ -1553,7 +1589,6 @@ function renderFamilySettings() {
 }
 
 // 担当表の名前と選択状態を更新
-
 function renderDutySchedule() {
   const container = document.getElementById("duty-schedule");
   if (!container) return;
@@ -1569,11 +1604,8 @@ function renderDutySchedule() {
   const interval = Number(familySettings.intervalHours) || 3;
   const count = Math.ceil(24 / interval);
 
-  const member1 = familySettings.members.find(m => m.id === "member1");
-  const member2 = familySettings.members.find(m => m.id === "member2");
-
-  const name1 = member1?.name || "パパ";
-  const name2 = member2?.name || "ママ";
+  const order = getDutyOrder();
+  const index = Number(familySettings.dutyIndex) || 0;
 
   container.innerHTML = "";
 
@@ -1582,7 +1614,6 @@ function renderDutySchedule() {
       nextTime.getTime() + i * interval * 60 * 60 * 1000
     );
 
-    const key = getDutySlotKeyForActualTime(slot);
     const hour = String(slot.getHours()).padStart(2, "0");
 
     const today = dateKey(new Date());
@@ -1599,7 +1630,7 @@ function renderDutySchedule() {
 
     const row = document.createElement("div");
     row.className = "duty-row";
-    row.dataset.slotKey = key;
+    row.dataset.orderOffset = i;
 
     const label = document.createElement("span");
     label.textContent =
@@ -1607,13 +1638,15 @@ function renderDutySchedule() {
 
     const select = document.createElement("select");
 
-    select.innerHTML = `
-      <option value="">担当なし</option>
-      <option value="member1">${escapeHtml(name1)}</option>
-      <option value="member2">${escapeHtml(name2)}</option>
-    `;
+    select.innerHTML =
+      `<option value="">担当なし</option>` +
+      familySettings.members.map(member =>
+        `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}</option>`
+      ).join("");
 
-    select.value = familySettings.schedule?.[key] || "";
+    if (order.length) {
+      select.value = order[(index + i) % order.length] || "";
+    }
 
     row.append(label, select);
     container.appendChild(row);
@@ -1621,6 +1654,7 @@ function renderDutySchedule() {
 
   renderTodayDuty();
 }
+
 
 function renderTodayDuty() {
   const area = document.getElementById("today-duty");
@@ -1697,28 +1731,22 @@ async function saveFamilySettings() {
 }
 
 // 担当表を保存
-
 async function saveDutySchedule() {
-  const schedule = {
-    ...familySettings.schedule
-  };
+  const order = [];
 
   document.querySelectorAll("#duty-schedule .duty-row").forEach(row => {
-    const key = row.dataset.slotKey;
     const select = row.querySelector("select");
-
-    if (key && select) {
-      schedule[key] = select.value;
-    }
+    order.push(select ? select.value : "");
   });
 
   try {
     await setDoc(familyRef, {
-      ...familySettings,
-      schedule
+      dutyOrder: order,
+      dutyIndex: 0
     }, { merge: true });
 
-    familySettings.schedule = schedule;
+    familySettings.dutyOrder = order;
+    familySettings.dutyIndex = 0;
 
     renderTodayDuty();
     renderLastMilk();
@@ -1730,7 +1758,6 @@ async function saveDutySchedule() {
     alert("担当表の保存に失敗しました。");
   }
 }
-
 
 // このスマホの使用者を保存
 document.getElementById("current-member").addEventListener("change", event => {
@@ -1750,7 +1777,13 @@ onSnapshot(familyRef, snapshot => {
       ...familySettings,
       ...data,
       members: data.members || familySettings.members,
-      schedule: data.schedule || {}
+      schedule: data.schedule || {},
+      dutyOrder: Array.isArray(data.dutyOrder)
+        ? data.dutyOrder
+        : Object.keys(data.schedule || {})
+            .sort()
+            .map(key => data.schedule[key] || ""),
+      dutyIndex: Number(data.dutyIndex) || 0
     };
   }
 
