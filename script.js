@@ -221,34 +221,34 @@ function renderSummary() {
       ? "今日の集計"
       : `${formatDate(viewDate)}の集計`;
 
-  el("daily-summary").innerHTML = `
-    <div class="summary-item">
-      <span>🍼 ミルク</span>
-      <strong>${total} ml</strong>
-      <small>${milk.length}回</small>
-    </div>
+el("daily-summary").innerHTML = `
+  <div class="summary-item">
+    <span>🍼 ミルク</span>
+    <strong>${total} ml</strong>
+    <small>${milk.length}回</small>
+  </div>
 
-    <div class="summary-item">
-      <span>💧 尿</span>
-      <strong>${diaper.filter(r => r.urine === "＋" || r.urine === "+").length + legacyPee}回</strong>
-    </div>
+  <div class="summary-item">
+    <span>🤱 搾乳・授乳</span>
+    <strong>${pumpingRecords.reduce((s, r) => s + Number(r.amount ?? 0), 0)} ml</strong>
+    <small>${feedingCount}回</small>
+  </div>
 
-    <div class="summary-item">
-      <span>💩 便</span>
-      <strong>${diaper.filter(r => r.stool === "＋" || r.stool === "+").length + legacyPoop}回</strong>
-    </div>
+  <div class="summary-item">
+    <span>💧 尿</span>
+    <strong>${diaper.filter(r => r.urine === "＋" || r.urine === "+").length + legacyPee}回</strong>
+  </div>
 
-    <div class="summary-item">
-      <span>🤱 搾乳・授乳</span>
-      <strong>${pumpingRecords.reduce((s, r) => s + Number(r.amount ?? 0), 0)} ml</strong>
-      <small>${feedingCount}回</small>
-    </div>
+  <div class="summary-item">
+    <span>💩 便</span>
+    <strong>${diaper.filter(r => r.stool === "＋" || r.stool === "+").length + legacyPoop}回</strong>
+  </div>
 
-    <div class="summary-item">
-      <span>🛁 沐浴</span>
-      <strong>${list.filter(r => typeOf(r) === "bath").length}回</strong>
-    </div>
-  `;
+  <div class="summary-item">
+    <span>🛁 沐浴</span>
+    <strong>${list.filter(r => typeOf(r) === "bath").length}回</strong>
+  </div>
+`;
 }
 
 
