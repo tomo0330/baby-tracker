@@ -338,25 +338,6 @@ function renderLastMilk() {
     ? `担当：${member.name}`
     : "担当：未設定";
 }
-    try {
-      await setDoc(familyRef, {
-        ...familySettings,
-        schedule: newSchedule
-      }, { merge: true });
-
-      familySettings.schedule = newSchedule;
-
-      renderDutySchedule();
-      renderLastMilk();
-
-      alert(`${myMember.name}さんを次回の担当に設定しました！`);
-
-    } catch (error) {
-      console.error(error);
-      alert("担当表を更新できませんでした。");
-    }
-  };
-}
 
 
 /* 記録一覧 */
