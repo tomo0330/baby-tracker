@@ -266,32 +266,50 @@ function getNextMilkTime() {
 }
 
 function dutySlotKey(date) {
-  // 担当枠は分単位の完全一致ではなく、前後1分のずれを吸収して照合する。
   return `${dateKey(date)}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+// 実際のミルク時刻が遅れても、担当表の「順番」を維持して元の担当枠を返す。
+// 例：21:01の担当枠に対応するミルクが22:00なら、次回01:00は00:01の担当枠。
+function getDutySlotKeyForActualTime(targetDate, schedule = familySettings.schedule || {}) {
+  const milkRecords = recordsData
+    .filter(r => typeOf(r) === "milk")
+    .sort((a, b) => timestamp(b) - timestamp(a));
+  if (!milkRecords.length) return dutySlotKey(targetDate);
+
+  const lastMilkTime = timestamp(milkRecords[0]);
+  const intervalMs = (Number(familySettings?.intervalHours) || 3) * 60 * 60 * 1000;
+  const slots = Object.keys(schedule)
+    .map(key => {
+      const m = key.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/);
+      if (!m) return null;
+      return { key, time: new Date(`${m[1]}T${m[2]}:${m[3]}:00`).getTime() };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.time - b.time);
+
+  if (!slots.length) return dutySlotKey(targetDate);
+
+  // 最後にミルクをあげた時刻以前の、最も新しい担当枠を基準にする。
+  const nextScheduledIndex = slots.findIndex(slot => slot.time > lastMilkTime);
+  const baseIndex = nextScheduledIndex === -1
+    ? slots.length - 1
+    : nextScheduledIndex - 1;
+
+  // 次回予定が何回先かを数え、同じ順番の担当枠へ対応させる。
+  const step = Math.max(0, Math.round((targetDate.getTime() - lastMilkTime) / intervalMs));
+  const wantedIndex = baseIndex + step;
+  if (wantedIndex < slots.length) return slots[wantedIndex].key;
+
+  // 保存済み担当枠の末尾より先は、同じ間隔で担当枠を延長する。
+  const lastSlot = slots[slots.length - 1];
+  const extra = wantedIndex - (slots.length - 1);
+  return dutySlotKey(new Date(lastSlot.time + extra * intervalMs));
+}
+
 function getDutyMemberId(targetDate, schedule = familySettings.schedule || {}) {
-  const targetTime = targetDate.getTime();
-  const exactKey = dutySlotKey(targetDate);
-  if (schedule[exactKey]) return schedule[exactKey];
-
-  // 23:59→翌00:00、02:59→03:00 のような1分差を同じ担当枠として扱う。
-  let nearestMemberId = "";
-  let nearestDiff = Infinity;
-
-  for (const [key, memberId] of Object.entries(schedule)) {
-    if (!memberId) continue;
-    const match = key.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/);
-    if (!match) continue;
-    const slotTime = new Date(`${match[1]}T${match[2]}:${match[3]}:00`).getTime();
-    const diff = Math.abs(slotTime - targetTime);
-    if (diff <= 60 * 1000 && diff < nearestDiff) {
-      nearestDiff = diff;
-      nearestMemberId = memberId;
-    }
-  }
-
-  return nearestMemberId;
+  const key = getDutySlotKeyForActualTime(targetDate, schedule);
+  return schedule[key] || "";
 }
 
 
@@ -347,8 +365,8 @@ function renderLastMilk() {
   nextTimeArea.textContent =
     `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
 
-  const slotKey = dutySlotKey(nextTime);
-  const memberId = getDutyMemberId(nextTime);
+  const slotKey = getDutySlotKeyForActualTime(nextTime);
+  const memberId = familySettings.schedule?.[slotKey] || "";
   const member = familySettings.members?.find(m => m.id === memberId);
 
   nextMemberArea.textContent = member
@@ -419,6 +437,7 @@ function renderRecords() {
       typeOf(r) === currentFilter ||
       (currentFilter === "diaper" && typeOf(r) === "diaper-legacy")
     );
+
   }
 
   list.reverse();
@@ -1563,7 +1582,7 @@ function renderDutySchedule() {
       nextTime.getTime() + i * interval * 60 * 60 * 1000
     );
 
-    const key = dutySlotKey(slot);
+    const key = getDutySlotKeyForActualTime(slot);
     const hour = String(slot.getHours()).padStart(2, "0");
 
     const today = dateKey(new Date());
@@ -1594,7 +1613,7 @@ function renderDutySchedule() {
       <option value="member2">${escapeHtml(name2)}</option>
     `;
 
-    select.value = getDutyMemberId(slot) || familySettings.schedule?.[key] || "";
+    select.value = familySettings.schedule?.[key] || "";
 
     row.append(label, select);
     container.appendChild(row);
@@ -1743,4 +1762,4 @@ onSnapshot(familyRef, snapshot => {
 
 
 // 初期表示
-renderDutySchedule();  
+renderDutySchedule();
