@@ -1614,19 +1614,12 @@ function renderDutySchedule() {
       nextTime.getTime() + i * interval * 60 * 60 * 1000
     );
 
-    const hour = String(slot.getHours()).padStart(2, "0");
-
-    const today = dateKey(new Date());
-    const tomorrowDate = new Date();
-    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-
-    let dayLabel = "明日";
-
-    if (dateKey(slot) === today) {
-      dayLabel = "今日";
-    } else if (dateKey(slot) !== dateKey(tomorrowDate)) {
-      dayLabel = `${slot.getMonth() + 1}/${slot.getDate()}`;
-    }
+    const dayLabel =
+      dateKey(slot) === dateKey(new Date())
+        ? "今日"
+        : dateKey(slot) === dateKey(new Date(Date.now() + 86400000))
+          ? "明日"
+          : `${slot.getMonth() + 1}/${slot.getDate()}`;
 
     const row = document.createElement("div");
     row.className = "duty-row";
@@ -1634,7 +1627,7 @@ function renderDutySchedule() {
 
     const label = document.createElement("span");
     label.textContent =
-      `${dayLabel} ${hour}:${String(slot.getMinutes()).padStart(2, "0")}`;
+      `${dayLabel} ${String(slot.getHours()).padStart(2, "0")}:${String(slot.getMinutes()).padStart(2, "0")}`;
 
     const select = document.createElement("select");
 
@@ -1644,9 +1637,36 @@ function renderDutySchedule() {
         `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}</option>`
       ).join("");
 
-    if (order.length) {
-      select.value = order[(index + i) % order.length] || "";
-    }
+    select.value = order.length
+      ? order[(index + i) % order.length] || ""
+      : "";
+
+    // 名前を切り替えたら即時保存
+    select.addEventListener("change", async () => {
+      const newOrder = getDutyOrder();
+      const currentIndex = Number(familySettings.dutyIndex) || 0;
+
+      while (newOrder.length < count) {
+        newOrder.push("");
+      }
+
+      newOrder[(currentIndex + i) % newOrder.length] = select.value;
+
+      try {
+        await setDoc(familyRef, {
+          dutyOrder: newOrder,
+          dutyIndex: currentIndex
+        }, { merge: true });
+
+        familySettings.dutyOrder = newOrder;
+        renderTodayDuty();
+        renderLastMilk();
+
+      } catch (error) {
+        console.error(error);
+        alert("担当者の保存に失敗しました。");
+      }
+    });
 
     row.append(label, select);
     container.appendChild(row);
@@ -1654,7 +1674,6 @@ function renderDutySchedule() {
 
   renderTodayDuty();
 }
-
 
 function renderTodayDuty() {
   const area = document.getElementById("today-duty");
@@ -1730,34 +1749,7 @@ async function saveFamilySettings() {
   }
 }
 
-// 担当表を保存
-async function saveDutySchedule() {
-  const order = [];
 
-  document.querySelectorAll("#duty-schedule .duty-row").forEach(row => {
-    const select = row.querySelector("select");
-    order.push(select ? select.value : "");
-  });
-
-  try {
-    await setDoc(familyRef, {
-      dutyOrder: order,
-      dutyIndex: 0
-    }, { merge: true });
-
-    familySettings.dutyOrder = order;
-    familySettings.dutyIndex = 0;
-
-    renderTodayDuty();
-    renderLastMilk();
-
-    alert("担当表を保存しました！");
-
-  } catch (error) {
-    console.error("担当表の保存エラー:", error);
-    alert("担当表の保存に失敗しました。");
-  }
-}
 
 // このスマホの使用者を保存
 document.getElementById("current-member").addEventListener("change", event => {
