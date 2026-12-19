@@ -791,7 +791,7 @@ window.addFeeding = addFeeding;
 /* ミルク */
 
 function addMilk() {
-  el("milk-date").value = getTodayKey();
+  el("milk-date").value = viewDate;
   el("milk-time").value = currentTime();
   el("milk-amount").value = getLastMilkAmount();
 
