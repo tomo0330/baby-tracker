@@ -708,7 +708,7 @@ function addFeeding() {
     });
   }
 
-  el("feeding-date").value = viewDate;
+  el("feeding-date").value = getTodayKey();
   el("feeding-time").value = currentTime();
   el("feeding-milk").value = familySettings.initialMilkAmount ?? "";
   el("feeding-pumping").value = "";
@@ -791,7 +791,7 @@ window.addFeeding = addFeeding;
 /* ミルク */
 
 function addMilk() {
-  el("milk-date").value = viewDate;
+  el("milk-date").value = getTodayKey();
   el("milk-time").value = currentTime();
   el("milk-amount").value = getLastMilkAmount();
 
