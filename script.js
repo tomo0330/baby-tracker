@@ -97,7 +97,42 @@ function el(id) {
 
 /* 画面更新 */
 
+const WEEKDAYS = ["日","月","火","水","木","金","土"];
+
+function dayLabelText(key) {
+  const [y,m,d] = key.split("-").map(Number);
+  const w = WEEKDAYS[new Date(y,m-1,d).getDay()];
+  if (key === getTodayKey()) return `今日 ${m}/${d}（${w}）`;
+  if (key === dateKey(new Date(Date.now()-86400000))) return `昨日 ${m}/${d}（${w}）`;
+  return `${y !== new Date().getFullYear() ? y+"年" : ""}${m}月${d}日（${w}）`;
+}
+
+function shiftDay(n) {
+  const [y,m,d] = viewDate.split("-").map(Number);
+  const next = dateKey(new Date(y,m-1,d+n));
+  if (next > getTodayKey()) return;
+  viewDate = next;
+  calendarMonth = new Date(y,m-1+0,1);
+  const [ny,nm] = next.split("-").map(Number);
+  calendarMonth = new Date(ny,nm-1,1);
+  if (el("view-date")) el("view-date").value = next;
+  updateScreen();
+}
+
+function renderDayBar() {
+  const today = new Date();
+  if (el("header-date")) {
+    el("header-date").textContent = `${today.getMonth()+1}月${today.getDate()}日（${WEEKDAYS[today.getDay()]}）`;
+  }
+  if (el("day-label")) el("day-label").textContent = dayLabelText(viewDate);
+  if (el("next-day")) el("next-day").disabled = viewDate >= getTodayKey();
+}
+
+el("prev-day")?.addEventListener("click", () => shiftDay(-1));
+el("next-day")?.addEventListener("click", () => shiftDay(1));
+
 function updateScreen() {
+  renderDayBar();
   renderCalendar();
   renderSummary();
   renderLastMilk();
@@ -221,29 +256,29 @@ function renderSummary() {
       : `${formatDate(viewDate)}の集計`;
 
 el("daily-summary").innerHTML = `
-  <div class="summary-item">
+  <div class="summary-item t-milk wide">
     <span>🍼 ミルク</span>
     <strong>${total} ml</strong>
     <small>${milk.length}回</small>
   </div>
 
-  <div class="summary-item">
+  <div class="summary-item t-nursing">
     <span>🤱 搾乳・授乳</span>
     <strong>${pumpingRecords.reduce((s, r) => s + Number(r.amount ?? 0), 0)} ml</strong>
     <small>${feedingCount}回</small>
   </div>
 
-  <div class="summary-item">
+  <div class="summary-item t-pee">
     <span>💧 尿</span>
     <strong>${diaper.filter(r => r.urine === "＋" || r.urine === "+").length + legacyPee}回</strong>
   </div>
 
-  <div class="summary-item">
+  <div class="summary-item t-poo">
     <span>💩 便</span>
     <strong>${diaper.filter(r => r.stool === "＋" || r.stool === "+").length + legacyPoop}回</strong>
   </div>
 
-  <div class="summary-item">
+  <div class="summary-item t-bath">
     <span>🛁 沐浴</span>
     <strong>${list.filter(r => typeOf(r) === "bath").length}回</strong>
   </div>
@@ -295,6 +330,7 @@ function getDutyMemberId() {
 
 /* 前回のミルク */
 function renderLastMilk() {
+  renderAlarmShortcutButton();
   const list = recordsData
     .filter(r => typeOf(r) === "milk")
     .sort((a, b) => timestamp(b) - timestamp(a));
@@ -306,22 +342,43 @@ function renderLastMilk() {
 
   if (!timeArea || !elapsedArea || !nextTimeArea || !nextMemberArea) return;
 
+  const hero = el("milk-hero");
+  const bar = el("milk-progress-bar");
+  const remainArea = el("next-milk-remaining");
+  const hm = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const dayPrefix = d =>
+    dateKey(d) === getTodayKey() ? "" :
+    dateKey(d) === dateKey(new Date(Date.now() + 86400000)) ? "明日 " :
+    dateKey(d) === dateKey(new Date(Date.now() - 86400000)) ? "昨日 " :
+    `${d.getMonth() + 1}/${d.getDate()} `;
+  const span = min => min >= 60 ? `${Math.floor(min / 60)}時間${min % 60}分` : `${min}分`;
+
   if (!list.length) {
     timeArea.textContent = "記録はありません";
-    elapsedArea.textContent = "--";
+    elapsedArea.innerHTML = "--";
     nextTimeArea.textContent = "--:--";
+    if (remainArea) remainArea.textContent = "";
+    if (bar) bar.style.width = "0%";
+    hero?.classList.remove("overdue", "soon");
   } else {
     const lastMilk = list[0];
     const lastTime = new Date(timestamp(lastMilk));
     const elapsed = Math.max(0, Math.floor((Date.now() - lastTime) / 60000));
 
-    timeArea.textContent = `${recordDate(lastMilk)} ${lastMilk.time}`;
-    elapsedArea.textContent = `${Math.floor(elapsed / 60)}時間${elapsed % 60}分`;
+    timeArea.textContent = `${dayPrefix(lastTime)}${lastMilk.time}（${milkAmount(lastMilk)}ml）`;
+    elapsedArea.innerHTML = elapsed >= 60
+      ? `${Math.floor(elapsed / 60)}<small>時間</small>${elapsed % 60}<small>分</small>`
+      : `${elapsed}<small>分</small>`;
 
     const nextTime = getNextMilkTime();
+    nextTimeArea.textContent = `${dayPrefix(nextTime)}${hm(nextTime)}`;
 
-    nextTimeArea.textContent =
-      `${nextTime.getFullYear()}/${String(nextTime.getMonth() + 1).padStart(2, "0")}/${String(nextTime.getDate()).padStart(2, "0")} ${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
+    const total = nextTime - lastTime;
+    const remain = Math.round((nextTime - Date.now()) / 60000);
+    if (bar) bar.style.width = `${Math.min(100, Math.max(0, (Date.now() - lastTime) / total * 100))}%`;
+    if (remainArea) remainArea.textContent = remain >= 0 ? `あと${span(remain)}` : `${span(-remain)}すぎ`;
+    hero?.classList.toggle("overdue", remain < 0);
+    hero?.classList.toggle("soon", remain >= 0 && remain <= 30);
   }
 
   const order = getDutyOrder();
@@ -337,19 +394,21 @@ function renderLastMilk() {
 
   nextMemberArea.innerHTML = "";
 
-  const label = document.createElement("div");
-  label.textContent = nextMember
-    ? `次回担当：${nextMember.name}`
-    : "担当：未設定";
-
-  const nextLabel = document.createElement("div");
-  nextLabel.textContent = followingMember
-    ? `その次の担当：${followingMember.name}`
-    : "その次の担当：未設定";
+  function makeDutyRow(title, member, buttonText, offset) {
+    const row = document.createElement("div");
+    row.className = "duty-chip-row";
+    const label = document.createElement("div");
+    label.className = "duty-chip-label";
+    label.innerHTML = `<small>${title}</small><strong></strong>`;
+    label.querySelector("strong").textContent = member ? member.name : "未設定";
+    row.append(label, makeDutyButton(buttonText, offset));
+    return row;
+  }
 
   function makeDutyButton(text, offset) {
     const button = document.createElement("button");
     button.type = "button";
+    button.className = "chip-button";
     button.textContent = text;
 
     button.addEventListener("click", async () => {
@@ -395,10 +454,8 @@ function renderLastMilk() {
   }
 
   nextMemberArea.append(
-    label,
-    makeDutyButton("この担当をする", 0),
-    nextLabel,
-    makeDutyButton("次の担当をする", 1)
+    makeDutyRow("次回の担当", nextMember, "私がやる", 0),
+    makeDutyRow("その次の担当", followingMember, "私がやる", 1)
   );
 }
 
@@ -408,7 +465,7 @@ function recordLabel(r) {
   const type = typeOf(r);
 
   if (type === "milk") return `M${milkAmount(r)}ml`;
-  if (type === "diaper") return `尿${r.urine || "－"}　便${r.stool || "－"}`;
+  if (type === "diaper") return `尿${r.urine || "－"}便${r.stool || "－"}`;
   if (type === "diaper-legacy") return String(r.text || "");
   if (type === "nursing") return "授乳";
   if (type === "pumping") return `搾乳 ${r.amount ?? ""}ml`;
@@ -421,7 +478,7 @@ function renderRecords() {
   const box = el("records");
 
   box.innerHTML = "";
-  el("records-title").textContent = `${formatDate(viewDate)}の記録一覧`;
+  el("records-title").textContent = `記録一覧（${sortedForDate(viewDate).length}件）`;
 
   let list = sortedForDate(viewDate);
 
@@ -444,7 +501,7 @@ function renderRecords() {
   });
 
   if (!list.length) {
-    box.innerHTML = '<p class="empty-message">この日の記録はありません</p>';
+    box.innerHTML = '<p class="empty-message">🌙 この日の記録はまだありません</p>';
     return;
   }
 
@@ -455,24 +512,58 @@ function renderRecords() {
     const info = document.createElement("div");
     info.className = "record-info";
 
+    const type = typeOf(r);
+    const meta = {
+      milk: ["🍼", "ミルク", "t-milk"],
+      pumping: ["🥛", "搾乳", "t-pumping"],
+      nursing: ["🤱", "授乳", "t-nursing"],
+      diaper: ["💧", "排泄", "t-pee"],
+      "diaper-legacy": ["💧", "排泄", "t-pee"],
+      bath: ["🛁", "沐浴", "t-bath"]
+    }[type] || ["📝", "記録", "t-other"];
+
+    let detail = "";
+    if (type === "milk") detail = `${milkAmount(r)}ml`;
+    else if (type === "pumping") detail = `${r.amount ?? ""}ml`;
+    else if (type === "diaper") {
+      const pee = r.urine === "＋" || r.urine === "+";
+      const poo = r.stool === "＋" || r.stool === "+";
+      detail = [pee && "おしっこ", poo && "うんち"].filter(Boolean).join("・") || "なし";
+      if (poo && !pee) meta[0] = "💩", meta[2] = "t-poo";
+      if (poo && pee) meta[0] = "💩";
+    } else if (type === "diaper-legacy") detail = String(r.text || "");
+
+    item.classList.add(meta[2]);
+
+    const icon = document.createElement("span");
+    icon.className = "record-icon";
+    icon.textContent = meta[0];
+
     const time = document.createElement("strong");
+    time.className = "record-time";
     time.textContent = r.time || "--:--";
 
     const desc = document.createElement("span");
-    desc.textContent = recordLabel(r);
+    desc.className = "record-desc";
+    desc.innerHTML = `<b></b> <span></span>`;
+    desc.querySelector("b").textContent = meta[1];
+    desc.querySelector("span").textContent = detail;
 
     info.append(time,desc);
+    item.append(icon);
 
     const actions = document.createElement("div");
     actions.className = "record-actions";
 
     const edit = document.createElement("button");
     edit.className = "edit-button";
+    edit.type = "button";
     edit.textContent = "編集";
     edit.onclick = () => openEdit(r);
 
     const del = document.createElement("button");
     del.className = "delete-button";
+    del.type = "button";
     del.textContent = "削除";
     del.onclick = () => removeRecord(r.id);
 
@@ -527,49 +618,19 @@ function showFeedingChoices() {
   if (!modal) {
     modal = document.createElement("div");
     modal.id = "feeding-choice-modal";
-
-    modal.style.cssText = `
-      position:fixed;
-      inset:0;
-      z-index:9999;
-      background:rgba(0,0,0,.5);
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:16px;
-    `;
+    modal.className = "modal";
 
     modal.innerHTML = `
-      <div style="
-        background:white;
-        width:100%;
-        max-width:360px;
-        padding:20px;
-        border-radius:16px;
-      ">
-        <h2 style="text-align:center;margin-top:0;">登録する内容</h2>
-
-        <div style="display:grid;gap:10px;">
-          <button type="button" data-choice="milk"
-            style="background:#fff0c9;color:#5b4820;padding:16px;border:0;border-radius:10px;font-size:17px;font-weight:bold;">
-            🍼 ミルク
-          </button>
-
-          <button type="button" data-choice="pumping"
-            style="background:#dff3ff;color:#31566d;padding:16px;border:0;border-radius:10px;font-size:17px;font-weight:bold;">
-            🥛 搾乳
-          </button>
-
-          <button type="button" data-choice="nursing"
-            style="background:#f7e8f0;color:#70465b;padding:16px;border:0;border-radius:10px;font-size:17px;font-weight:bold;">
-            🤱 授乳
-          </button>
+      <div class="modal-content">
+        <h2>登録する内容</h2>
+        <div class="choice-list">
+          <button type="button" data-choice="milk" class="choice-big t-milk">🍼 ミルク</button>
+          <button type="button" data-choice="pumping" class="choice-big t-pumping">🥛 搾乳</button>
+          <button type="button" data-choice="nursing" class="choice-big t-nursing">🤱 授乳</button>
         </div>
-
-        <button type="button" data-close
-          style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#eee;">
-          閉じる
-        </button>
+        <div class="modal-buttons">
+          <button type="button" data-close>閉じる</button>
+        </div>
       </div>
     `;
 
@@ -601,82 +662,57 @@ function addFeeding() {
   if (!modal) {
     modal = document.createElement("div");
     modal.id = "feeding-modal";
-
-    modal.style.cssText = `
-      position:fixed;
-      inset:0;
-      z-index:9999;
-      background:rgba(0,0,0,.5);
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:16px;
-      overflow-y:auto;
-    `;
+    modal.className = "modal";
 
     modal.innerHTML = `
-      <div style="
-        background:white;
-        width:100%;
-        max-width:420px;
-        max-height:90vh;
-        overflow-y:auto;
-        padding:20px;
-        border-radius:16px;
-        box-sizing:border-box;
-      ">
-        <h2 style="text-align:center;margin-top:0;">🍼 ミルク・搾乳・授乳</h2>
+      <div class="modal-content">
+        <h2>🍼 ミルク・搾乳・授乳</h2>
 
-        <label>日付</label>
-        <input id="feeding-date" type="date"
-          style="width:100%;padding:12px;margin:6px 0 14px;box-sizing:border-box;">
+        <div class="form-grid">
+          <div>
+            <label for="feeding-date">日付</label>
+            <input id="feeding-date" type="date">
+          </div>
+          <div>
+            <label for="feeding-time">時間</label>
+            <input id="feeding-time" type="time">
+          </div>
+        </div>
 
-        <label>時間</label>
-        <input id="feeding-time" type="time"
-          style="width:100%;padding:12px;margin:6px 0 18px;box-sizing:border-box;">
-
-        <div style="padding:14px;background:#fff8e8;border-radius:12px;margin-bottom:12px;">
+        <div class="feed-block t-milk">
           <strong>🍼 ミルク</strong>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
-            <input id="feeding-milk" type="number" min="0" placeholder="量（記録しない場合は空欄）"
-              style="width:100%;padding:12px;box-sizing:border-box;">
+          <div class="amount-input">
+            <input id="feeding-milk" type="number" inputmode="numeric" min="0" placeholder="記録しない場合は空欄">
             <span>ml</span>
+          </div>
+          <div class="amount-steps" data-target="feeding-milk">
+            <button type="button" data-step="-10">−10</button>
+            <button type="button" data-step="10">＋10</button>
+            <button type="button" data-step="clear">クリア</button>
           </div>
         </div>
 
-        <div style="padding:14px;background:#eef8ff;border-radius:12px;margin-bottom:12px;">
+        <div class="feed-block t-pumping">
           <strong>🥛 搾乳</strong>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
-            <input id="feeding-pumping" type="number" min="0" placeholder="量（記録しない場合は空欄）"
-              style="width:100%;padding:12px;box-sizing:border-box;">
+          <div class="amount-input">
+            <input id="feeding-pumping" type="number" inputmode="numeric" min="0" placeholder="記録しない場合は空欄">
             <span>ml</span>
           </div>
         </div>
 
-        <div style="padding:14px;background:#f9eff5;border-radius:12px;margin-bottom:18px;">
+        <div class="feed-block t-nursing">
           <strong>🤱 授乳</strong>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-            <button type="button" data-nursing="yes"
-              style="padding:14px;border:2px solid #d8b6c8;border-radius:10px;background:white;font-size:16px;">
-              した
-            </button>
-            <button type="button" data-nursing="no"
-              style="padding:14px;border:2px solid #ddd;border-radius:10px;background:#eee;font-size:16px;">
-              してない
-            </button>
+          <div class="choice-grid">
+            <button type="button" data-nursing="yes">した</button>
+            <button type="button" data-nursing="no" class="selected">してない</button>
           </div>
           <input id="feeding-nursing" type="hidden" value="no">
         </div>
 
-        <button type="button" id="feeding-save"
-          style="width:100%;padding:15px;border:0;border-radius:10px;background:#486b91;color:white;font-size:17px;font-weight:bold;">
-          登録する
-        </button>
-
-        <button type="button" id="feeding-close"
-          style="width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:#eee;">
-          閉じる
-        </button>
+        <div class="modal-buttons">
+          <button type="button" id="feeding-close">閉じる</button>
+          <button type="button" id="feeding-save" class="save-button">登録する</button>
+        </div>
       </div>
     `;
 
@@ -688,14 +724,20 @@ function addFeeding() {
         el("feeding-nursing").value = value;
 
         modal.querySelectorAll("[data-nursing]").forEach(b => {
-          b.style.background = b.dataset.nursing === value
-            ? (value === "yes" ? "#e8d0df" : "#ddd")
-            : "white";
+          b.classList.toggle("selected", b.dataset.nursing === value);
         });
       });
     });
 
     el("feeding-save").addEventListener("click", saveUnifiedFeeding);
+
+    modal.querySelectorAll(".amount-steps button").forEach(button => {
+      button.addEventListener("click", () => {
+        const input = el(button.parentElement.dataset.target);
+        if (button.dataset.step === "clear") { input.value = ""; return; }
+        input.value = Math.max(0, (Number(input.value) || 0) + Number(button.dataset.step));
+      });
+    });
 
     el("feeding-close").addEventListener("click", () => {
       modal.style.display = "none";
@@ -715,8 +757,7 @@ function addFeeding() {
   el("feeding-nursing").value = "no";
 
   modal.querySelectorAll("[data-nursing]").forEach(button => {
-    const selected = button.dataset.nursing === "no";
-    button.style.background = selected ? "#ddd" : "white";
+    button.classList.toggle("selected", button.dataset.nursing === "no");
   });
 
   modal.style.display = "flex";
@@ -1406,7 +1447,7 @@ thead th{
 </style>
 </head>
 <body>
-<h1>ささら記録　週間記録表</h1>
+<h1>ささら記録週間記録表</h1>
 <div class="period">${formatDate(dates[0])} 〜 ${formatDate(dates[6])}</div>
 
 <table>
@@ -1491,7 +1532,8 @@ onSnapshot(recordsRef,snapshot => {
   }));
 
   updateScreen();
-　renderDutySchedule();
+renderDutySchedule();
+  markDataReady("records");
 
 },error => {
   console.error(error);
@@ -1541,10 +1583,10 @@ function renderFamilySettings() {
 
   if (!initialMilkInput && intervalInput?.parentElement) {
     const area = document.createElement("div");
+    area.className = "family-member";
     area.innerHTML = `
       <label for="initial-milk-amount">ミルク初期量（ml）</label>
-      <input id="initial-milk-amount" type="number" min="0"
-        style="width:100%;padding:10px;margin:6px 0 12px;box-sizing:border-box;">
+      <input id="initial-milk-amount" type="number" min="0">
     `;
 
     intervalInput.parentElement.insertAdjacentElement("afterend", area);
@@ -1768,50 +1810,4 @@ function updateCurrentMemberNames() {
   const select = document.getElementById("current-member");
   if (!select) return;
 
-  const name1 = document.getElementById("member1-name")?.value.trim() || "パパ";
-  const name2 = document.getElementById("member2-name")?.value.trim() || "ママ";
-
-  const selected = select.value;
-
-  select.innerHTML = `
-    <option value="member1">${escapeHtml(name1)}</option>
-    <option value="member2">${escapeHtml(name2)}</option>
-  `;
-
-  select.value = selected;
-}
-
-document.getElementById("member1-name")
-  ?.addEventListener("input", updateCurrentMemberNames);
-
-document.getElementById("member2-name")
-  ?.addEventListener("input", updateCurrentMemberNames);
-
-// Firestoreから家族設定を読み込む
-onSnapshot(familyRef, snapshot => {
-  if (snapshot.exists()) {
-    const data = snapshot.data();
-
-    familySettings = {
-      ...familySettings,
-      ...data,
-      members: data.members || familySettings.members,
-      schedule: data.schedule || {},
-      dutyOrder: Array.isArray(data.dutyOrder)
-        ? data.dutyOrder
-        : Object.keys(data.schedule || {})
-            .sort()
-            .map(key => data.schedule[key] || ""),
-      dutyIndex: Number(data.dutyIndex) || 0
-    };
-  }
-
-  renderFamilySettings();
-  renderLastMilk();
-}, error => {
-  console.error("家族設定の読み込みエラー:", error);
-});
-
-
-// 初期表示
-renderDutySchedule();
+  const name1 = document.getElementB... （残り25 KB）
