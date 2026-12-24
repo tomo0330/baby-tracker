@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ささら記録</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ささら記録">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f6f3ee">
+  <link rel="stylesheet" href="style.css?v=30">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">
+    <span class="app-logo" aria-hidden="true">👶</span>
+    <h1>ささら記録</h1>
+  </div>
+  <div id="header-date" class="header-date"></div>
+</header>
+
+<main>
+
+  <!-- ==================== -->
+  <!-- 記録タブ -->
+  <!-- ==================== -->
+  <div id="tab-record" class="tab-content active">
+
+    <section class="hero milk-status" id="milk-hero">
+      <div class="hero-top">
+        <div>
+          <div class="elapsed-label">前回のミルクから</div>
+          <div id="milk-elapsed" class="milk-elapsed">--</div>
+          <div class="hero-last">前回 <span id="last-milk-time" class="last-milk-time">記録はありません</span></div>
+        </div>
+        <div class="hero-icon" aria-hidden="true">🍼</div>
+      </div>
+
+      <div class="milk-progress" aria-hidden="true"><div id="milk-progress-bar"></div></div>
+
+      <div class="next-milk-info">
+        <div class="next-milk-row">
+          <div>
+            <div class="next-milk-title">次回のミルク予定</div>
+            <div id="next-milk-time">--:--</div>
+          </div>
+          <div id="next-milk-remaining" class="next-milk-remaining"></div>
+        </div>
+        <div id="next-milk-member">担当：未設定</div>
+      </div>
+    </section>
+
+    <section class="record-buttons" aria-label="記録する">
+      <button type="button" class="quick quick-milk" onclick="addFeeding()">
+        <span class="quick-icon">🍼</span><span>ミルク・授乳</span>
+      </button>
+      <button type="button" class="quick quick-diaper pee-button" onclick="addDiaper()">
+        <span class="quick-icon">💧</span><span>排泄</span>
+      </button>
+      <button type="button" class="quick quick-bath" onclick="addBath()">
+        <span class="quick-icon">🛁</span><span>沐浴</span>
+      </button>
+    </section>
+
+    <div class="day-switcher">
+      <button type="button" class="icon-button" id="prev-day" aria-label="前の日">‹</button>
+      <button type="button" class="day-label" id="day-label" onclick="showToday()">今日</button>
+      <button type="button" class="icon-button" id="next-day" aria-label="次の日">›</button>
+    </div>
+
+    <section class="panel">
+      <h2 id="summary-title">今日の集計</h2>
+      <div id="daily-summary" class="summary-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2 id="records-title">記録一覧</h2>
+      <div class="filter-buttons">
+        <button onclick="setFilter('all')">すべて</button>
+        <button onclick="setFilter('milk')">ミルク</button>
+        <button onclick="setFilter('diaper')">排泄</button>
+        <button onclick="setFilter('nursing')">授乳</button>
+        <button onclick="setFilter('pumping')">搾乳</button>
+        <button onclick="setFilter('bath')">沐浴</button>
+      </div>
+      <div id="records"></div>
+    </section>
+
+    <section class="panel">
+      <div class="calendar-header">
+        <button type="button" class="icon-button" onclick="changeMonth(-1)" aria-label="前の月">‹</button>
+        <h2 id="calendar-title"></h2>
+        <button type="button" class="icon-button" onclick="changeMonth(1)" aria-label="次の月">›</button>
+      </div>
+
+      <div class="calendar-weekdays">
+        <div>日</div><div>月</div><div>火</div><div>水</div>
+        <div>木</div><div>金</div><div>土</div>
+      </div>
+
+      <div id="calendar-days" class="calendar-days"></div>
+
+      <div class="date-controls">
+        <input type="date" id="view-date" onchange="changeViewDate()">
+        <button type="button" onclick="showToday()">今日に戻る</button>
+      </div>
+
+      <div class="weekly-report-area">
+        <button id="weekly-report-button" class="weekly-report-button">
+          📄 この週の記録表を印刷・PDF保存
+        </button>
+        <p>選択した日付を含む月曜日〜日曜日をA4縦で印刷します。</p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== -->
+  <!-- 担当表タブ -->
+  <!-- ==================== -->
+  <div id="tab-duty" class="tab-content">
+
+    <section class="panel">
+      <h2>📅 ミルク担当表</h2>
+      <p class="panel-note">次回のミルクから24時間分の担当です。名前を選ぶとすぐ保存されます。</p>
+      <div class="duty-list" id="duty-schedule"></div>
+    </section>
+
+    <section class="panel">
+      <h2>👨‍👩‍👧 今日の担当</h2>
+      <div id="today-duty">
+        <p class="panel-note">今日の担当予定をここに表示します。</p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== -->
+  <!-- 家族設定タブ -->
+  <!-- ==================== -->
+  <div id="tab-family" class="tab-content">
+
+    <section class="panel" id="family-panel">
+      <h2>👨‍👩‍👧 家族・ミルク設定</h2>
+
+      <div class="form-grid">
+        <div class="family-member">
+          <label for="member1-name">1人目</label>
+          <input id="member1-name" type="text" value="パパ" placeholder="名前">
+        </div>
+
+        <div class="family-member">
+          <label for="member2-name">2人目</label>
+          <input id="member2-name" type="text" value="ママ" placeholder="名前">
+        </div>
+      </div>
+
+      <div class="family-member">
+        <label for="current-member">このスマホの使用者</label>
+        <select id="current-member">
+          <option value="">選択してください</option>
+          <option value="member1">パパ</option>
+          <option value="member2">ママ</option>
+        </select>
+      </div>
+
+      <div class="family-member">
+        <label for="milk-interval">次回ミルクの目安（時間）</label>
+        <input id="milk-interval" type="number" min="1" max="12" value="3">
+      </div>
+
+      <button type="button" class="primary-button" onclick="saveFamilySettings()">
+        家族設定を保存
+      </button>
+
+      <p id="family-save-status" class="save-status"></p>
+    </section>
+
+  </div>
+
+</main>
+
+<nav class="main-tabs" aria-label="画面切り替え">
+  <button type="button" class="tab-button active" data-tab="record"><span>🏠</span>記録</button>
+  <button type="button" class="tab-button" data-tab="duty"><span>📅</span>担当表</button>
+  <button type="button" class="tab-button" data-tab="family"><span>⚙️</span>設定</button>
+</nav>
+
+<!-- ==================== -->
+<!-- ミルク記録モーダル -->
+<!-- ==================== -->
+<div id="milk-modal" class="modal">
+  <div class="modal-content">
+    <h2>🍼 ミルクを記録</h2>
+    <label for="milk-amount">ミルク量（ml）</label>
+    <input type="number" id="milk-amount" min="0" placeholder="例：120">
+    <label for="milk-date">日付</label>
+    <input type="date" id="milk-date">
+    <label for="milk-time">時間</label>
+    <input type="time" id="milk-time">
+    <div class="modal-buttons">
+      <button onclick="closeModal('milk-modal')">キャンセル</button>
+      <button class="save-button" onclick="saveMilk()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== -->
+<!-- 排泄記録モーダル -->
+<!-- ==================== -->
+<div id="diaper-modal" class="modal">
+  <div class="modal-content">
+    <h2>排泄を記録</h2>
+    <p>尿と便の両方を選んでね。</p>
+
+    <label>尿</label>
+    <div class="choice-grid" data-status-group="urine">
+      <button type="button" data-status="＋" onclick="setDiaperStatus('urine','＋')">＋ した</button>
+      <button type="button" data-status="－" onclick="setDiaperStatus('urine','－')">－ していない</button>
+    </div>
+    <input id="urine-status" type="hidden" value="＋">
+
+    <label>便</label>
+    <div class="choice-grid" data-status-group="stool">
+      <button type="button" data-status="＋" onclick="setDiaperStatus('stool','＋')">＋ した</button>
+      <button type="button" data-status="－" onclick="setDiaperStatus('stool','－')">－ していない</button>
+    </div>
+    <input id="stool-status" type="hidden" value="－">
+
+    <label for="diaper-date">日付</label>
+    <input type="date" id="diaper-date">
+    <label for="diaper-time">時間</label>
+    <input type="time" id="diaper-time">
+
+    <div class="modal-buttons">
+      <button onclick="closeModal('diaper-modal')">キャンセル</button>
+      <button class="save-button" onclick="saveDiaper()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== -->
+<!-- 沐浴記録モーダル -->
+<!-- ==================== -->
+<div id="bath-modal" class="modal">
+  <div class="modal-content">
+    <h2>🛁 沐浴を記録</h2>
+    <label for="bath-date">日付</label>
+    <input type="date" id="bath-date">
+    <label for="bath-time">時間</label>
+    <input type="time" id="bath-time">
+    <div class="modal-buttons">
+      <button onclick="closeModal('bath-modal')">キャンセル</button>
+      <button class="save-button" onclick="saveBath()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== -->
+<!-- 授乳・搾乳モーダル -->
+<!-- ==================== -->
+<div id="time-modal" class="modal">
+  <div class="modal-content">
+    <h2 id="time-modal-title">記録</h2>
+
+    <div id="pumping-amount-area" style="display:none">
+      <label for="pumping-amount">搾乳量（ml）</label>
+      <input type="number" id="pumping-amount" min="0" placeholder="例：60">
+    </div>
+
+    <label for="time-date">日付</label>
+    <input type="date" id="time-date">
+    <label for="time-value">時間</label>
+    <input type="time" id="time-value">
+
+    <div class="modal-buttons">
+      <button onclick="closeModal('time-modal')">キャンセル</button>
+      <button class="save-button" onclick="saveTimeRecord()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./script.js?v=30"></script>
+
+<!-- タブ切り替え -->
+<script>
+document.querySelectorAll(".tab-button").forEach(button => {
+  button.addEventListener("click", () => {
+    const target = button.dataset.tab;
+
+    document.querySelectorAll(".tab-button").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    document.querySelectorAll(".tab-content").forEach(item => {
+      item.classList.toggle("active", item.id === "tab-" + target);
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+</script>
+
+</body>
+</html>

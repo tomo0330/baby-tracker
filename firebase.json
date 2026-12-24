@@ -1,0 +1,6 @@
+{
+  "functions": [
+    { "source": "functions", "codebase": "default", "ignore": ["node_modules", "test"] }
+  ],
+  "firestore": { "indexes": "firestore.indexes.json" }
+}
