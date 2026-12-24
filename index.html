@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="ささら記録">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#f6f3ee">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 
@@ -55,13 +55,16 @@
 
     <section class="record-buttons" aria-label="記録する">
       <button type="button" class="quick quick-milk" onclick="addFeeding()">
-        <span class="quick-icon">🍼</span><span>ミルク・授乳</span>
+        <span class="quick-icon">🍼</span><span>ミルク</span>
       </button>
       <button type="button" class="quick quick-diaper pee-button" onclick="addDiaper()">
         <span class="quick-icon">💧</span><span>排泄</span>
       </button>
       <button type="button" class="quick quick-bath" onclick="addBath()">
         <span class="quick-icon">🛁</span><span>沐浴</span>
+      </button>
+      <button type="button" class="quick quick-temp" onclick="addTemp()">
+        <span class="quick-icon">🌡</span><span>体温</span>
       </button>
     </section>
 
@@ -85,6 +88,7 @@
         <button onclick="setFilter('nursing')">授乳</button>
         <button onclick="setFilter('pumping')">搾乳</button>
         <button onclick="setFilter('bath')">沐浴</button>
+        <button onclick="setFilter('temp')">体温</button>
       </div>
       <div id="records"></div>
     </section>
@@ -283,7 +287,7 @@
   </div>
 </div>
 
-<script type="module" src="./script.js?v=30"></script>
+<script type="module" src="./script.js?v=31"></script>
 
 <!-- タブ切り替え -->
 <script>

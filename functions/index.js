@@ -96,7 +96,16 @@ exports.voice = onRequest({ secrets: [VOICE_KEY], cors: false }, async (req, res
 
   const batch = db.batch();
   for (const item of items) {
-    batch.set(db.collection("records").doc(), { ...lib.buildRecord(item, when), recordedBy: String(p.member || "") });
+    const record = { ...lib.buildRecord(item, when), recordedBy: String(p.member || "") };
+    let ref = db.collection("records").doc();
+    // 体温は同じ日・同じ時間帯（朝/夜）を上書きする（画面側と同じ）
+    if (record.kind === "temp") {
+      const same = await db.collection("records").where("date", "==", record.date).get();
+      const hit = same.docs.find(d => lib.typeOf(d.data()) === "temp" && d.data().period === record.period);
+      if (hit) ref = hit.ref;
+      item.period = record.period;
+    }
+    batch.set(ref, record);
   }
   await batch.commit();
 

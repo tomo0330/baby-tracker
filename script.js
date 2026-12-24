@@ -62,6 +62,7 @@ function typeOf(r) {
   if (t.includes("授乳")) return "nursing";
   if (t.includes("搾乳")) return "pumping";
   if (t.includes("沐浴")) return "bath";
+  if (t.includes("体温")) return "temp";
 
   return "other";
 }
@@ -73,6 +74,37 @@ function milkAmount(r) {
 
   const m = String(r.text || "").match(/(\d+(?:\.\d+)?)\s*ml/i);
   return m ? Number(m[1]) : 0;
+}
+
+/* 体温 */
+const TEMP_PERIODS = { morning: "朝", evening: "夜" };
+
+function tempValue(r) {
+  const v = Number(r.value);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+function formatTemp(v) {
+  return v === null || v === undefined ? "--" : `${Number(v).toFixed(1)}℃`;
+}
+
+function isFever(v) {
+  return v !== null && v >= 37.5;
+}
+
+// その日の朝・夜の体温（同じ時間帯が複数あれば最後の記録）
+function tempsForDate(date) {
+  const out = { morning: null, evening: null };
+  recordsData
+    .filter(r => recordDate(r) === date && typeOf(r) === "temp")
+    .sort((a, b) => timestamp(a) - timestamp(b))
+    .forEach(r => { if (r.period in out) out[r.period] = r; });
+  return out;
+}
+
+function defaultTempPeriod(time) {
+  const h = Number(String(time || currentTime()).split(":")[0]);
+  return h < 12 ? "morning" : "evening";
 }
 
 function sortedForDate(date) {
@@ -282,6 +314,18 @@ el("daily-summary").innerHTML = `
     <span>🛁 沐浴</span>
     <strong>${list.filter(r => typeOf(r) === "bath").length}回</strong>
   </div>
+
+  ${(() => {
+    const t = tempsForDate(viewDate);
+    const cell = (key) => {
+      const v = t[key] ? tempValue(t[key]) : null;
+      return `<div class="temp-cell${isFever(v) ? " fever" : ""}"><small>${TEMP_PERIODS[key]}</small><b>${formatTemp(v)}</b></div>`;
+    };
+    return `<div class="summary-item t-temp temp-summary">
+      <span>🌡 体温</span>
+      <div class="temp-pair">${cell("morning")}${cell("evening")}</div>
+    </div>`;
+  })()}
 `;
 }
 
@@ -470,6 +514,7 @@ function recordLabel(r) {
   if (type === "nursing") return "授乳";
   if (type === "pumping") return `搾乳 ${r.amount ?? ""}ml`;
   if (type === "bath") return "沐浴";
+  if (type === "temp") return `体温（${TEMP_PERIODS[r.period] || ""}）${formatTemp(tempValue(r))}`;
 
   return String(r.text || "記録");
 }
@@ -519,7 +564,8 @@ function renderRecords() {
       nursing: ["🤱", "授乳", "t-nursing"],
       diaper: ["💧", "排泄", "t-pee"],
       "diaper-legacy": ["💧", "排泄", "t-pee"],
-      bath: ["🛁", "沐浴", "t-bath"]
+      bath: ["🛁", "沐浴", "t-bath"],
+      temp: ["🌡", "体温", "t-temp"]
     }[type] || ["📝", "記録", "t-other"];
 
     let detail = "";
@@ -532,6 +578,10 @@ function renderRecords() {
       if (poo && !pee) meta[0] = "💩", meta[2] = "t-poo";
       if (poo && pee) meta[0] = "💩";
     } else if (type === "diaper-legacy") detail = String(r.text || "");
+    else if (type === "temp") {
+      meta[1] = `体温（${TEMP_PERIODS[r.period] || ""}）`;
+      detail = formatTemp(tempValue(r)) + (isFever(tempValue(r)) ? " 高め" : "");
+    }
 
     item.classList.add(meta[2]);
 
@@ -944,6 +994,156 @@ async function saveBath() {
   if (success) closeModal("bath-modal");
 }
 
+/* 体温 */
+
+function ensureTempModal() {
+  if (el("temp-modal")) return;
+
+  const m = document.createElement("div");
+  m.id = "temp-modal";
+  m.className = "modal";
+  m.innerHTML = `
+    <div class="modal-content t-temp">
+      <h2>🌡 体温を記録</h2>
+      <p>朝と夜の1日2回です。同じ日の同じ時間帯は上書きされます。</p>
+
+      <label>時間帯</label>
+      <div class="choice-grid" id="temp-period-group">
+        <button type="button" data-period="morning">☀️ 朝</button>
+        <button type="button" data-period="evening">🌙 夜</button>
+      </div>
+      <input type="hidden" id="temp-period" value="morning">
+
+      <label for="temp-value">体温</label>
+      <div class="temp-input">
+        <button type="button" class="temp-step" data-step="-0.1" aria-label="0.1度下げる">−</button>
+        <div class="amount-input">
+          <input id="temp-value" type="number" inputmode="decimal" step="0.1" min="34" max="42">
+          <span>℃</span>
+        </div>
+        <button type="button" class="temp-step" data-step="0.1" aria-label="0.1度上げる">＋</button>
+      </div>
+      <div id="temp-warning" class="temp-warning"></div>
+
+      <div class="form-grid">
+        <div>
+          <label for="temp-date">日付</label>
+          <input id="temp-date" type="date">
+        </div>
+        <div>
+          <label for="temp-time">時間</label>
+          <input id="temp-time" type="time">
+        </div>
+      </div>
+
+      <div class="modal-buttons">
+        <button type="button" onclick="closeModal('temp-modal')">キャンセル</button>
+        <button type="button" class="save-button" onclick="saveTemp()">保存</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(m);
+
+  m.querySelectorAll("[data-period]").forEach(b => {
+    b.addEventListener("click", () => setTempPeriod(b.dataset.period));
+  });
+
+  m.querySelectorAll(".temp-step").forEach(b => {
+    b.addEventListener("click", () => {
+      const input = el("temp-value");
+      const v = (Number(input.value) || 36.5) + Number(b.dataset.step);
+      input.value = v.toFixed(1);
+      updateTempWarning();
+    });
+  });
+
+  el("temp-value").addEventListener("input", updateTempWarning);
+  m.addEventListener("click", event => {
+    if (event.target === m) closeModal("temp-modal");
+  });
+}
+
+function setTempPeriod(period) {
+  el("temp-period").value = period;
+  document.querySelectorAll("#temp-period-group button").forEach(b => {
+    b.classList.toggle("selected", b.dataset.period === period);
+  });
+}
+
+function updateTempWarning() {
+  const v = Number(el("temp-value").value);
+  el("temp-warning").textContent = isFever(v) ? "37.5℃以上です。様子を見て、必要なら受診を検討してください。" : "";
+}
+
+function lastTempValue() {
+  const list = recordsData
+    .filter(r => typeOf(r) === "temp" && tempValue(r) !== null)
+    .sort((a, b) => timestamp(b) - timestamp(a));
+  return list.length ? tempValue(list[0]) : 36.8;
+}
+
+function addTemp() {
+  ensureTempModal();
+  const time = currentTime();
+  el("temp-date").value = viewDate;
+  el("temp-time").value = time;
+  el("temp-value").value = lastTempValue().toFixed(1);
+  setTempPeriod(defaultTempPeriod(time));
+  updateTempWarning();
+  openModal("temp-modal");
+}
+
+// 同じ日・同じ時間帯の体温があれば上書き、なければ新しく保存
+async function saveTempRecord(data) {
+  const existing = recordsData.find(r =>
+    typeOf(r) === "temp" && recordDate(r) === data.date && r.period === data.period
+  );
+
+  if (!existing) return saveNew(data);
+
+  try {
+    await updateDoc(doc(db, "records", existing.id), {
+      ...data,
+      timestamp: new Date(`${data.date}T${data.time}:00`).getTime()
+    });
+    return true;
+  } catch (e) {
+    console.error(e);
+    alert("保存できませんでした。通信状態を確認してください。");
+    return false;
+  }
+}
+
+function buildTempRecord(period, value, date, time) {
+  return {
+    kind: "temp",
+    period,
+    value: Math.round(value * 10) / 10,
+    text: `体温（${TEMP_PERIODS[period]}）${Number(value).toFixed(1)}℃`,
+    date,
+    time
+  };
+}
+
+async function saveTemp() {
+  const value = Number(el("temp-value").value);
+  const period = el("temp-period").value;
+  const date = el("temp-date").value;
+  const time = el("temp-time").value;
+
+  if (!date || !time || !(period in TEMP_PERIODS)) {
+    alert("時間帯・日付・時間を入力してください");
+    return;
+  }
+  if (!Number.isFinite(value) || value < 34 || value > 42) {
+    alert("体温は34〜42℃の範囲で入力してください");
+    return;
+  }
+
+  const success = await saveTempRecord(buildTempRecord(period, value, date, time));
+  if (success) closeModal("temp-modal");
+}
+
 /* 授乳・搾乳 */
 
 async function saveTimeRecord() {
@@ -1049,7 +1249,18 @@ function ensureEditModal() {
         <option value="nursing">授乳</option>
         <option value="pumping">搾乳</option>
         <option value="bath">沐浴</option>
+        <option value="temp">体温</option>
       </select>
+
+      <div id="edit-temp-fields">
+        <label>時間帯</label>
+        <select id="edit-temp-period">
+          <option value="morning">朝</option>
+          <option value="evening">夜</option>
+        </select>
+        <label>体温（℃）</label>
+        <input id="edit-temp-value" type="number" inputmode="decimal" step="0.1" min="34" max="42">
+      </div>
 
       <div id="edit-milk-fields">
         <label>ミルク量（ml）</label>
@@ -1106,6 +1317,9 @@ function toggleEditFields() {
 
   el("edit-diaper-fields").style.display =
     k === "diaper" ? "block" : "none";
+
+  el("edit-temp-fields").style.display =
+    k === "temp" ? "block" : "none";
 }
 
 function openEdit(r) {
@@ -1117,7 +1331,7 @@ function openEdit(r) {
 
   if (k === "diaper-legacy") k = "diaper";
 
-  if (!["milk","diaper","nursing","pumping","bath"].includes(k)) {
+  if (!["milk","diaper","nursing","pumping","bath","temp"].includes(k)) {
     k = "milk";
   }
 
@@ -1147,6 +1361,9 @@ function openEdit(r) {
     true
   );
 
+  el("edit-temp-period").value = r.period || defaultTempPeriod(r.time);
+  el("edit-temp-value").value = tempValue(r) ?? "";
+
   el("edit-date").value = recordDate(r);
   el("edit-time").value = r.time || "00:00";
 
@@ -1168,6 +1385,7 @@ async function saveEdit() {
     !time ||
     (kind === "milk" && (amount === "" || Number(amount) < 0)) ||
     (kind === "pumping" && (pumpAmount === "" || Number(pumpAmount) < 0)) ||
+    (kind === "temp" && !(Number(el("edit-temp-value").value) >= 34 && Number(el("edit-temp-value").value) <= 42)) ||
     (kind === "diaper" && (
       !el("edit-urine-status").value ||
       !el("edit-stool-status").value
@@ -1199,6 +1417,14 @@ async function saveEdit() {
 
   } else if (kind === "bath") {
     data.text = "沐浴";
+
+  } else if (kind === "temp") {
+    Object.assign(data, buildTempRecord(
+      el("edit-temp-period").value,
+      Number(el("edit-temp-value").value),
+      date,
+      time
+    ));
 
   } else {
     data.text = "授乳";
@@ -1345,10 +1571,17 @@ function weeklyPrint() {
       diaper.filter(r => r.stool === "＋").length +
       legacy.filter(r => String(r.text || "").includes("うんち")).length;
 
+    const temps = { morning: null, evening: null };
+    list.filter(r => typeOf(r) === "temp").forEach(r => {
+      if (r.period in temps) temps[r.period] = tempValue(r);
+    });
+    const t = key => temps[key] === null ? "--" : `${temps[key].toFixed(1)}℃`;
+
     return `
       <td class="totals" colspan="2">
         ミルク合計 ${total}ml<br>
-        尿＋ ${urine}回／便＋ ${stool}回
+        尿＋ ${urine}回／便＋ ${stool}回<br>
+        体温 朝 ${t("morning")}／夜 ${t("evening")}
       </td>
     `;
   }).join("");
@@ -1431,7 +1664,7 @@ thead th{
 }
 
 .totals{
-  height:14mm;
+  height:17mm;
   text-align:left;
   padding:1mm;
   font-size:5.7pt;
@@ -1477,7 +1710,7 @@ ${rows}
 </table>
 
 <div class="footnote">
-M＝ミルク量（ml）／●＝搾乳量（ml）／〇＝授乳／排泄は尿・便の結果。
+M＝ミルク量（ml）／●＝搾乳量（ml）／〇＝授乳／排泄は尿・便の結果／体温は朝・夜の記録。
 1時間ごとにミルク・搾乳量を合算して表示します。
 </div>
 
@@ -1493,6 +1726,8 @@ window.onload=()=>setTimeout(()=>window.print(),300);
 /* HTMLから呼び出す関数 */
 
 window.addMilk = addMilk;
+window.addTemp = addTemp;
+window.saveTemp = saveTemp;
 window.addDiaper = addDiaper;
 window.addBath = addBath;
 window.saveBath = saveBath;
@@ -1941,7 +2176,17 @@ function parseVoiceText(rawText) {
     items.push({ kind: "bath" });
   }
 
-  // 「10時30分」「10:30」があればその時刻（未来なら前日扱い）
+  // 体温：「体温36.8」「朝の体温36度8分」「熱37.2」
+  if (/体温|たいおん|熱/.test(text)) {
+    const m = text.match(/(3[4-9]|4[0-2])\s*(?:\.\s*(\d)|度\s*(\d)\s*分?|度)?/);
+    if (m) {
+      const value = Number(`${m[1]}.${m[2] || m[3] || 0}`);
+      const period = /朝|あさ/.test(text) ? "morning" : /夜|よる|晩/.test(text) ? "evening" : null;
+      items.push({ kind: "temp", value, period });
+    }
+  }
+
+  // 「10時30分」「10:30」があればその時刻（未来なら前日）
   let when = new Date();
   const tm = text.match(/(\d{1,2})\s*(?:時|:)\s*(半|\d{1,2})?/);
   if (tm && Number(tm[1]) < 24) {
@@ -1958,6 +2203,10 @@ function parseVoiceText(rawText) {
 function buildRecord(item, when) {
   const date = dateKey(when);
   const time = `${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
+
+  if (item.kind === "temp") {
+    return buildTempRecord(item.period || defaultTempPeriod(time), item.value, date, time);
+  }
 
   if (item.kind === "milk") {
     return { kind: "milk", amount: item.amount, text: `ミルク ${item.amount}ml`, date, time };
@@ -2020,7 +2269,7 @@ async function handleQuickAdd() {
   const saved = [];
   for (const item of parsed.items) {
     const data = buildRecord(item, parsed.when);
-    if (!(await saveNew(data))) return;
+    if (!(await (data.kind === "temp" ? saveTempRecord(data) : saveNew(data)))) return;
     saved.push(recordLabelForToast(data));
   }
 
@@ -2036,6 +2285,7 @@ function recordLabelForToast(d) {
   if (d.kind === "pumping") return `搾乳${d.amount}ml`;
   if (d.kind === "nursing") return "授乳";
   if (d.kind === "diaper") return `排泄（尿${d.urine} 便${d.stool}）`;
+  if (d.kind === "temp") return `体温（${TEMP_PERIODS[d.period]}）${d.value.toFixed(1)}℃`;
   return "沐浴";
 }
 
@@ -2359,7 +2609,7 @@ function renderAlarmPanel() {
         <li>（アラーム連動）「<strong>if</strong>」で辞書の値 <code>isMine</code> が「はい」のとき、「アラームを作成」の時刻に辞書の値 <code>nextTime</code> を入れる</li>
       </ol>
       <p>「Hey Siri、ささら記録」→「ミルク120」と話すと、画面を開かずに記録され、「次は16時3分、担当はママです」と読み上げます。</p>
-      <p>話し方の例：「ミルク120」「ミルク100と授乳」「おしっこ」「うんち」「おしっことうんち」「沐浴」「搾乳60」「10時半にミルク120」</p>
+      <p>話し方の例：「ミルク120」「ミルク100と授乳」「おしっこ」「うんち」「おしっことうんち」「沐浴」「搾乳60」「朝の体温36度8分」「10時半にミルク120」</p>
     </details>
   `;
 

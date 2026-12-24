@@ -85,3 +85,22 @@ test("保存データは画面側と同じ形", () => {
   assert.equal(rec.text, "ミルク 120ml");
   assert.equal(rec.timestamp, when);
 });
+
+test("体温の解析と保存データ", () => {
+  const now = lib.jstToMs("2026-12-24", "07:30");
+  const p = t => lib.parseVoiceText(t, { now });
+  assert.deepEqual(p("体温36.8").items, [{ kind: "temp", value: 36.8, period: null }]);
+  assert.deepEqual(p("朝の体温36度8分").items, [{ kind: "temp", value: 36.8, period: "morning" }]);
+  assert.deepEqual(p("夜の体温37度").items, [{ kind: "temp", value: 37, period: "evening" }]);
+  assert.deepEqual(p("熱三十七度五分").items, [{ kind: "temp", value: 37.5, period: null }]);
+  assert.equal(lib.jstParts(p("体温36.8").when).time, "07:30", "36.8 を時刻と取り違えない");
+  assert.deepEqual(p("ミルク120と体温36.9").items.map(i => i.kind), ["milk", "temp"]);
+
+  const rec = lib.buildRecord({ kind: "temp", value: 36.8, period: null }, now);
+  assert.equal(rec.period, "morning");
+  assert.equal(rec.text, "体温（朝）36.8℃");
+  const night = lib.buildRecord({ kind: "temp", value: 37.04, period: null }, lib.jstToMs("2026-12-24", "20:00"));
+  assert.equal(night.period, "evening");
+  assert.equal(night.value, 37);
+  assert.equal(lib.spokenLabel({ kind: "temp", value: 36.8, period: "morning" }), "朝の体温36度8分");
+});

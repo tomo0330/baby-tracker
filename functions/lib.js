@@ -36,6 +36,7 @@ function typeOf(r) {
   if (t.includes("授乳")) return "nursing";
   if (t.includes("搾乳")) return "pumping";
   if (t.includes("沐浴")) return "bath";
+  if (t.includes("体温")) return "temp";
   return "other";
 }
 
@@ -123,6 +124,16 @@ function parseVoiceText(rawText, { now = Date.now(), defaultMilk = 100 } = {}) {
   }
   if (/沐浴|もくよく|お風呂|おふろ|風呂/.test(body)) items.push({ kind: "bath" });
 
+  // 体温：「体温36.8」「朝の体温36度8分」「熱37.2」
+  if (/体温|たいおん|熱/.test(body)) {
+    const m = body.match(/(3[4-9]|4[0-2])\s*(?:\.\s*(\d)|度\s*(\d)\s*分?|度)?/);
+    if (m) {
+      const value = Number(`${m[1]}.${m[2] || m[3] || 0}`);
+      const period = /朝|あさ/.test(body) ? "morning" : /夜|よる|晩/.test(body) ? "evening" : null;
+      items.push({ kind: "temp", value, period });
+    }
+  }
+
   return { items, when };
 }
 
@@ -135,6 +146,11 @@ function buildRecord(item, when) {
     case "pumping": return { ...base, kind: "pumping", amount: item.amount, text: `搾乳 ${item.amount}ml` };
     case "nursing": return { ...base, kind: "nursing", text: "授乳" };
     case "diaper": return { ...base, kind: "diaper", urine: item.urine, stool: item.stool, text: `排泄 尿${item.urine} 便${item.stool}` };
+    case "temp": {
+      const period = item.period || (Number(time.slice(0, 2)) < 12 ? "morning" : "evening");
+      const value = Math.round(item.value * 10) / 10;
+      return { ...base, kind: "temp", period, value, text: `体温（${period === "morning" ? "朝" : "夜"}）${value.toFixed(1)}℃` };
+    }
     default: return { ...base, kind: "bath", text: "沐浴" };
   }
 }
@@ -147,6 +163,7 @@ function spokenLabel(item) {
     case "diaper":
       if (item.urine === "＋" && item.stool === "＋") return "おしっことうんち";
       return item.stool === "＋" ? "うんち" : "おしっこ";
+    case "temp": return `${item.period === "evening" ? "夜の" : item.period === "morning" ? "朝の" : ""}体温${Math.floor(item.value)}度${Math.round(item.value * 10) % 10}分`;
     default: return "沐浴";
   }
 }
